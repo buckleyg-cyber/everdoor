@@ -1,1 +1,17 @@
-# everdoor
+# The Everdoor
+
+A storybook adventure for strong readers of about 11, with maths and word puzzles. Play alone, or with family on several devices at once. It runs in a browser, on a tablet or a computer.
+
+## Playing together
+
+1. On one device, open Journal, Together and choose **Make a code**.
+2. On each of the others, open Journal, Together, type the same code and choose **Join**. This only has to be done once.
+
+Up to eight devices can share a code. Everybody keeps their own story, level and petals. Players can only send ready-made phrases, and only people with the code can join. Do not put a family code in this repository.
+
+## How it works
+
+- Plain HTML, CSS and JavaScript, with nothing to build. GitHub Pages serves the files as they are.
+- Progress is saved in the browser on each device. To move it, use Journal, Settings, Copy code.
+- Devices link directly to each other with WebRTC. The free public PeerJS service introduces them to each other, and may relay the link if a direct one is not possible.
+- `vendor/` holds [three.js](https://threejs.org) and [PeerJS](https://peerjs.com), both under the MIT licence.
