@@ -286,4 +286,4 @@ AG.mark = t => { if (!Z.err) return; const q = AG.target(); Z.err.visible = !!q;
 
 // ---------- story characters stretch their legs ----------
 AG.npc = (n, dt, d) => { if (n.wolf || !Z.spots[n.k] || Z.info.room) return; const s = Z.spots[n.k], p = n.m.position; n.sp = 0; if (n.g > 0) { n.g -= dt; } n.w = (n.w ?? Math.random() * 5) - dt; if (d > 9) { if (n.w < 0) { n.w = 4 + Math.random() * 5; const k = Math.random() * 6.3, r = 1 + Math.random() * 1.1, x = s.x + Math.cos(k) * r, z = s.z + Math.sin(k) * r; n.to = AG.bad(x, z, p.y, .7) ? null : [x, z]; } if (n.to) { const dx = n.to[0] - p.x, dz = n.to[1] - p.z, q = Math.hypot(dx, dz); if (q > .15) { p.x += dx / q * dt * 1.2; p.z += dz / q * dt * 1.2; p.y = Z.top(p.x, p.z); n.sp = 1.6; n.m.rotation.y = turn(n.m.rotation.y, Math.atan2(dx, dz), Math.min(1, dt * 6)); } } } else if (n.w < 0) { n.w = 7 + Math.random() * 9; n.g = 1.6; } };
-const FRIENDS = () => ['hollow', 'frost', 'cloud', 'moon', 'salt', 'ember', 'ink'].reduce((n, z) => n + CHAT[z].length, 0);
+const FRIENDS = () => OUT.reduce((n, z) => n + CHAT[z].length, 0);

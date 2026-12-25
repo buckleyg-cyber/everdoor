@@ -15,3 +15,7 @@ Up to eight devices can share a code. Everybody keeps their own story, level and
 - Progress is saved in the browser on each device. To move it, use Journal, Settings, Copy code.
 - Devices link directly to each other with WebRTC. The free public PeerJS service introduces them to each other, and may relay the link if a direct one is not possible.
 - `vendor/` holds [three.js](https://threejs.org) and [PeerJS](https://peerjs.com), both under the MIT licence.
+
+## The lands
+
+The story moves through the Hollow, Frostfen, Cloudreach and the Moonwood. Six more doors are open from the start: Saltmere, Emberpeak, Inkwell, Tickwick, Fernwild and Shellhaven, each with a story of its own. Ten Wayfarer tales travel between them.
