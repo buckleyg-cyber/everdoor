@@ -1,6 +1,6 @@
 # The Everdoor
 
-A storybook adventure for strong readers of about 11, with maths and word puzzles. Play alone, or with family on several devices at once. It runs in a browser, on a tablet or a computer.
+A storybook adventure for strong readers of about 11, with hands-on puzzles in maths, English, science, geography, history, coding, music and languages. Play alone, or with family on several devices at once. It runs in a browser, on a tablet or a computer.
 
 ## Playing together
 
