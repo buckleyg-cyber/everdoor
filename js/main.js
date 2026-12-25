@@ -4,12 +4,16 @@ const V = (x, y, z) => new T.Vector3(x, y, z), clamp = (v, a, b) => Math.max(a, 
 const KEY = 'everdoor-save-1';
 const fresh = () => ({ v: 1, name: 'Explorer', look: { ...DEFAULT_LOOK }, wolf: null, q: 0, zone: 'hollow', lvl: 1, xp: 0, stars: 0, tal: {}, coins: 0, own: [], wear: '', trail: false, seeds: [], sails: [], pages: [], riddles: [], log: {}, seen: {}, rate: { maths: 1, words: 1, world: 1 }, best: 0, ending: '', last: '', mute: false, lit: [], side: [], lookSp: 1, run: false, diff: null, rid: {}, hunt: null, found: [], chests: [], salt: 0, pals: {}, buddy: null, err: null, catch: [], favours: 0, ember: 0, ink: 0, mir: [], ore: [], inkn: 0, hands: [], feathers: [], race: {}, beasts: {}, jobs: [], board: {}, stamps: 0, tips: [], danger: 1 });
 let SV = fresh(), hasSave = false;
-try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) { SV = { ...fresh(), ...s }; hasSave = true; } } catch { }
+// ignore any part of a save that is the wrong kind of thing
+const soundSave = s => { const f = fresh(), o = {}, kind = v => Array.isArray(v) ? 'list' : typeof v; for (const k in s) if (!(k in f) || f[k] === null || (s[k] !== null && kind(s[k]) === kind(f[k]) && (typeof s[k] !== 'number' || isFinite(s[k])))) o[k] = s[k]; return o; };
+const readSave = k => { try { const s = JSON.parse(localStorage.getItem(k)); return s && s.v === 1 && typeof s.q === 'number' ? s : null; } catch { return null; } };
+{ const s = readSave(KEY) || readSave(KEY + '-bak'); if (s) { SV = { ...fresh(), ...soundSave(s) }; hasSave = true; } } // a second copy, in case the first is damaged
+const keepCopy = k => { try { localStorage.setItem(KEY + k, JSON.stringify(SV)); } catch { } };
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(SV)); } catch { } hud(); };
 
 // ---------- sound ----------
 let AC = null, noteAt = 0;
-const wake = () => { try { AC ||= new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch { } };
+const wake = () => { try { AC ||= new (window.AudioContext || window.webkitAudioContext)(); if (AC.state !== 'running') AC.resume(); } catch { } };
 addEventListener('pointerdown', wake, true); addEventListener('keydown', wake, true);
 function tone(f, d = .25, v = .12, type = 'triangle', when = 0, to) { if (!AC || SV.mute) return; const t = AC.currentTime + when, o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .015); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d + .05); }
 const sfx = { get: () => { tone(880, .15); tone(1320, .25, .1, 'triangle', .07); }, yes: () => [523, 659, 784].forEach((f, i) => tone(f, .3, .1, 'triangle', i * .08)), no: () => tone(220, .4, .1, 'sine', 0, 160), jump: () => tone(300, .16, .06, 'sine', 0, 520), win: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, .5, .1, 'triangle', i * .12)), howl: () => { tone(330, 1.3, .12, 'sine', 0, 520); tone(495, 1.1, .05, 'sine', .15, 780); }, zap: () => tone(700, .3, .1, 'sawtooth', 0, 180), page: () => tone(1500, .08, .03, 'sine') };
@@ -35,19 +39,23 @@ function burst(x, y, z, col, n = 18, s = 4) { const c = new T.Color(col); for (l
 
 // ---------- interface helpers ----------
 let toastT; function toast(m, ms = 2600) { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms); }
+let talkQ = Promise.resolve(), stuckT = 0;
+// give back the memory of something that has left the world, labels and all
+function bin(o) { if (!o) return; o.traverse(m => { if (m.geometry && !m.isSprite && !m.geometry.keep) m.geometry.dispose(); for (const q of [m.material].flat()) if (q?.map && !q.map.keep) { q.map.dispose(); q.dispose(); } }); }
 function talk(name, text, opts = ['Next'], book = false) {
-  busy++; release(); return new Promise(res => {
-    const s = $('say'); s.className = book ? 'book' : ''; s.innerHTML = `${name ? `<h3>${esc(name)}</h3>` : ''}<p>${esc(text)}</p><div class="row">${opts.map((o, i) => `<button class="btn ${i === 0 && opts.length === 1 ? 'go' : ''}">${esc(o)}</button>`).join('')}</div>`; s.hidden = false; s.scrollTop = 0; sfx.page();
-    const bs = [...s.querySelectorAll('button')], done = i => { removeEventListener('keydown', key); s.hidden = true; busy--; res(i); }, key = e => { if (e.repeat) return; if (opts.length === 1 && (e.key === 'Enter' || e.key === ' ' || e.key === 'e')) { e.preventDefault(); done(0); } else if (+e.key > 0 && +e.key <= opts.length) done(+e.key - 1); };
-    bs.forEach((b, i) => b.onclick = () => done(i)); setTimeout(() => addEventListener('keydown', key), 120);
-  });
+  // one conversation at a time: a second one waits for the first to finish
+  const turn_ = talkQ; let over_; talkQ = new Promise(r => over_ = r); busy++; release(); return turn_.then(() => new Promise(res => {
+    const s = $('say'); s.className = book ? 'book' : ''; s.innerHTML = `${name ? `<h3>${esc(name)}</h3>` : ''}<p>${esc(text)}</p><div class="row">${opts.map((o, i) => `<button class="btn ${i === 0 && opts.length === 1 ? 'go' : ''}">${esc(o)}</button>`).join('')}</div>${HEAR.btn()}`; s.hidden = false; s.scrollTop = 0; sfx.page();
+    const bs = [...s.querySelectorAll('.row button')]; let over = false; const done = i => { if (over) return; over = true; removeEventListener('keydown', key); s.hidden = true; busy--; over_(); res(i); }, key = e => { if (e.repeat) return; if (opts.length === 1 && (e.key === 'Enter' || e.key === ' ' || e.key === 'e')) { e.preventDefault(); done(0); } else if (+e.key > 0 && +e.key <= opts.length) done(+e.key - 1); };
+    bs.forEach((b, i) => b.onclick = () => done(i)); setTimeout(() => over || addEventListener('keydown', key), 120);
+  }));
 }
 const says = async (n, ...l) => { for (const t of l) await talk(n, t); };
 const book = async (l, title = '') => { for (const t of l) await talk(title, t, ['Turn the page'], true); };
 function panel(html, cls = '') { const p = $('panel'); p.className = cls; p.innerHTML = html; p.hidden = false; p.scrollTop = 0; return p; }
 async function withPanel(fn, sp = false) { busy++; release(); if (sp) setSplit(true); $('hud').hidden = true; try { return await fn(); } finally { $('panel').hidden = true; if (sp) setSplit(false); $('hud').hidden = false; busy--; } }
 const click = (p, sel) => new Promise(r => p.querySelectorAll(sel).forEach((b, i) => b.addEventListener('click', () => r(b.dataset.v ?? i), { once: true })));
-async function fadeTo(fn) { $('fade').classList.add('on'); await wait(380); await fn(); await wait(80); $('fade').classList.remove('on'); }
+async function fadeTo(fn) { $('fade').classList.add('on'); try { await wait(380); await fn(); await wait(80); } finally { $('fade').classList.remove('on'); } }
 function hud() {
   $('who').textContent = SV.name; $('lvl').textContent = SV.lvl; $('coins').textContent = SV.coins; $('xp').firstElementChild.style.width = Math.min(100, SV.xp / need() * 100) + '%';
   const g = goal(); $('goalText').textContent = g ? g.text : 'The doors are open. Explore as you please.'; $('arrow').style.display = g && g.at ? '' : 'none';
@@ -75,7 +83,7 @@ function ask(box, q, o = {}) {
   if (q.play) return askPlay(box, q, o);
   return new Promise(res => {
     const typed = o.typed && q.num !== undefined && (D('maths') > 0 || !q.wrong.length), opts = shuffle([q.a, ...q.wrong]); let val = '', done = false, tried = 0; const kd = q.kind || (['Logic', 'Ratio', 'Algebra', 'Coordinates'].includes(q.topic) ? 'maths' : 'words');
-    box.innerHTML = `<p class="dim">${esc(q.topic || '')}</p><p class="q">${esc(q.q)}</p>` + (typed ? `<div class="screen" aria-live="polite"></div><div class="pad">${['1', '2', '3', '4', '5', '⌫', '6', '7', '8', '9', '0', '−'].map(k => `<button class="btn">${k}</button>`).join('')}</div><button class="btn go" data-ok>Cast</button>` : `<div class="opts">${opts.map(a => `<button class="btn">${esc(a)}</button>`).join('')}</div>`) + (o.hints ? `<button class="btn" data-hint>Ask ${esc(SV.wolf ? SV.wolf.name : 'the wolf')} for a hint (${o.hints} left)</button>` : '') + (o.swap ? '<button class="btn" data-swap>Ask me something else</button>' : '') + `<div data-lv><button class="txt" data-lvo>Too hard or too easy? Change the level</button></div><div data-why></div>`;
+    box.innerHTML = `<p class="dim">${esc(q.topic || '')}</p><p class="q">${esc(q.q)}</p>` + (typed ? `<div class="screen" aria-live="polite"></div><div class="pad">${['1', '2', '3', '4', '5', '⌫', '6', '7', '8', '9', '0', '−'].map(k => `<button class="btn">${k}</button>`).join('')}</div><button class="btn go" data-ok>Cast</button>` : `<div class="opts">${opts.map(a => `<button class="btn">${esc(a)}</button>`).join('')}</div>`) + (o.hints ? `<button class="btn" data-hint>Ask ${esc(SV.wolf ? SV.wolf.name : 'the wolf')} for a hint (${o.hints} left)</button>` : '') + (o.swap ? '<button class="btn" data-swap>Ask me something else</button>' : '') + `<div data-lv><button class="txt" data-lvo>Too hard or too easy? Change the level</button></div><div data-why></div>${HEAR.btn()}`;
     box.style.cssText = 'display:grid;gap:12px'; let usedHint = 0;
     const end = (ok, given) => {
       if (done) return;
@@ -136,7 +144,7 @@ async function duel(f, mesh) {
 }
 
 // ---------- avatar and wardrobe ----------
-function rebuild() { const old = hero; hero = makeHero(SV.look); scene.add(hero); if (old) scene.remove(old); if (wolf) scene.remove(wolf); wolf = null; if (SV.wolf) { const c = COATS[SV.wolf.coat]; wolf = makeWolf(c[1], c[2], '#ffd45e', { wear: SV.wear }); wolf.scale.setScalar(SV.q > 23 ? 1.25 : SV.q > 17 ? 1.05 : SV.q > 10 ? .85 : .62); scene.add(wolf); } }
+function rebuild() { const old = hero; hero = makeHero(SV.look); scene.add(hero); if (old) { scene.remove(old); bin(old); } if (wolf) { scene.remove(wolf); bin(wolf); } wolf = null; if (SV.wolf) { const c = COATS[SV.wolf.coat]; wolf = makeWolf(c[1], c[2], '#ffd45e', { wear: SV.wear }); wolf.scale.setScalar(SV.q > 23 ? 1.25 : SV.q > 17 ? 1.05 : SV.q > 10 ? .85 : .62); scene.add(wolf); } }
 async function wardrobe(first) {
   await withPanel(async () => {
     const f = me.yaw; const see = () => view = { pos: V(me.p.x + Math.sin(f) * 4.2, me.p.y + 1.7, me.p.z + Math.cos(f) * 4.2), at: V(me.p.x, me.p.y + 1.15, me.p.z), fast: 1 }; see();
@@ -314,7 +322,7 @@ async function journal() {
     if (a === 'x') return; if (a.startsWith('net:')) { if (await NET.act(a.slice(4), p)) return; continue; } if (a.startsWith('drill:')) { await drill(a.slice(6)); continue; } if (a.startsWith('lesson:')) { await GD.lesson(a.slice(7)); continue; } if (a.startsWith('drop:')) { SV.jobs.splice(+a.slice(5), 1); save(); continue; } if (a === 'track') { SV.track = WAY.on() ? 0 : 1; save(); hud(); continue; } if (a === 'danger') { SV.danger = ((SV.danger ?? 1) + 1) % 3; save(); } if (a === 'tips') { SV.noTips = !SV.noTips; if (!SV.noTips) SV.tips = (SV.tips || []).filter(t => t === 'duel' || t === 'beast'); save(); } if (a.startsWith('go:')) { goTo(a.slice(3)); return; } if (a === 'diff') { p.hidden = true; await pickLevels(); if (SV.q <= 7) setTiles(); continue; } if (a === 'mute') { SV.mute = !SV.mute; save(); } if (a === 'look') { SV.lookSp = { .6: 1, 1: 1.5, 1.5: .6 }[SV.lookSp]; save(); } if (a === 'home') { travel('hollow'); return; } if (a === 'pow') { p.hidden = true; await powers(); }
     if (a === 'ward') { setTimeout(() => wardrobe(), 0); return; }
     if (a === 'copy') { const c = $('code'); try { await navigator.clipboard.writeText(c.value); toast('Code copied'); } catch { c.select(); toast('Press and hold the code to copy it'); } }
-    if (a === 'load') { try { const s = JSON.parse(decodeURIComponent(escape(atob($('code').value.trim())))); if (s.v !== 1 || !ZINFO[s.zone]) throw 0; SV = { ...fresh(), ...s }; save(); rebuild(); enter(SV.zone); toast('Adventure loaded'); return; } catch { toast('That code does not look right'); } }
+    if (a === 'load') { try { const s = JSON.parse(decodeURIComponent(escape(atob($('code').value.trim())))); if (s.v !== 1 || !ZINFO[s.zone] || typeof s.q !== 'number') throw 0; if (SV.q > 2 || SV.lvl > 1) keepCopy('-old'); SV = { ...fresh(), ...soundSave(s) }; save(); rebuild(); enter(SV.zone); toast('Adventure loaded'); return; } catch { toast('That code does not look right'); } }
   } });
 }
 
@@ -323,7 +331,7 @@ const foeAt = k => foeObjs.find(f => f.k === k)?.m;
 const BOSSES = { hollow: [['well', 'hushling', q => q === 4], ['hush', 'hush', q => q >= 25 && q < 27]], frost: [['gate', 'frost', q => q >= 7 && q <= 9], ['boss', 'knight', q => q <= 10]], cloud: [['boss', 'crow', q => q <= 17]], moon: [['boss', 'howl', q => q <= 23]] };
 const FOLK = { hollow: [['thistle', 'Thistlewick', { animal: 'badger', fur: '#e8e6ea', fur2: '#ffffff', outfit: '#4a7a5a', cape: '#8f2747', specs: 1 }, 1.05], ['orla', 'Orla', { animal: 'otter', fur: '#8a5a3c', fur2: '#ecd3b0', outfit: '#e8b84a', noCape: 1 }, .95]], frost: [['giant', 'Grumblewick', { giant: 1, outfit: '#5a7fa8', cape: '#eef0f4', hat: '' , look: { skin: 1, hair: 5, hairColour: 10, eyes: 3 } }, 2.5]], cloud: [['junip', 'Captain Juniper', { outfit: '#3f6fc0', cape: '#c23a5e', hat: 'captain', clothes: 2, look: { skin: 5, hair: 2, hairColour: 0, eyes: 5 } }, 1.1]], moon: [] };
 function refresh() { // rebuild everything that depends on story progress
-  for (const o of [...npcs.map(n => n.m), ...foeObjs.map(f => f.m), ...items.map(i => i.m)]) Z.g.remove(o); npcs = []; foeObjs = []; items = []; const s = Z.spots;
+  for (const o of [...npcs.map(n => n.m), ...foeObjs.map(f => f.m), ...items.map(i => i.m)]) { Z.g.remove(o); bin(o); } npcs = []; foeObjs = []; items = []; const s = Z.spots;
   if (Z.info.room) { const L = { library: ['Quill', { animal: 'otter', fur: '#b9b4bc', fur2: '#f4eef0', outfit: '#8f2747', specs: 1, noCape: 1 }], bakery: ['Mrs Pennybun', { animal: 'badger', fur: '#d9b08a', outfit: '#f3eee4', noCape: 1 }], inn: ['Old Bram', { animal: 'badger', fur: '#8a7a70', outfit: '#8a5a33', noCape: 1 }], lighthouse: ['Wick', { look: { skin: 2, hair: 6, hairColour: 10, eyes: 3, outfit: 5 }, hat: 'captain' }], forge: ['Mistress Bellows', { animal: 'otter', fur: '#7a5a50', outfit: '#c2483a', noCape: 1 }], bindery: ['Mr Gutter', { look: { skin: 1, hair: 6, hairColour: 10, eyes: 2, outfit: 5, clothes: 2, extra: 1 } }], observatory: ['Professor Nyx', { look: { skin: 6, hair: 4, hairColour: 10, eyes: 4, outfit: 6, clothes: 1, extra: 1 }, cape: '#3b3f8f' }] }[Z.id] || Z.info.keeper; FOLK[Z.id] = [['keep', L[0], L[1], 1]]; }
   const stand = (m, k, label, h) => { const a = s[k]; m.position.set(a.x, Z.top(a.x, a.z), a.z); const l = sprite(label, { h: .5 }); l.position.y = h; l.scale.multiplyScalar(1 / m.scale.x); m.add(l); Z.g.add(m); npcs.push({ m, k, wolf: !!m.userData.tail }); };
   for (const [k, n, o, sc] of FOLK[Z.id]) { const m = makeHero({ ...DEFAULT_LOOK, ...o.look }, o); m.scale.setScalar(sc); stand(m, k, n, 2.75); }
@@ -343,13 +351,13 @@ function refresh() { // rebuild everything that depends on story progress
   if (Z.arches) setWinds(); hud();
 }
 function enter(id, from) {
-  if (Z) { scene.remove(Z.g); Z.g.traverse(o => { if (o.geometry && !Object.values(G).includes(o.geometry)) o.geometry.dispose(); }); }
+  if (Z) { scene.remove(Z.g); bin(Z.g); }
   npcs = []; foeObjs = []; items = []; puzzle = null; $('banner').hidden = true; Z = buildZone(id); if (Z.gate) Z.gate = [SV.q >= 15, SV.q >= 16, SV.q >= 17]; scene.add(Z.g); SV.zone = ZINFO[id].parent || id; riding = false; emote = null; sense = null; const i = Z.info;
   if (SV.q === 5 && id === 'frost') SV.q = 6; if (SV.q === 11 && id === 'cloud') SV.q = 12; if (SV.q === 18 && id === 'moon') SV.q = 19;
   const dusk = id === 'hollow' && SV.q >= 24 && SV.q < 27; scene.fog = new T.Fog(dusk ? '#7f7bb0' : i.fog[0], i.fog[1], i.fog[2]); Z.sky.material.color.set(dusk ? '#8c7cc0' : '#ffffff'); hemi.color.set(i.hemi[0]); hemi.groundColor.set(i.hemi[1]); hemi.intensity = i.hemi[2] * (dusk ? .8 : 1); sun.color.set(dusk ? '#c9b8ff' : i.sun[0]); sun.intensity = i.sun[1] * (dusk ? .65 : 1);
   Z.dusk = dusk; const back = from && Z.spots['in_' + from], [x, z] = back ? [back.x, back.z] : i.start; me.p.set(x, Z.top(x, z), z); me.safe.copy(me.p); me.yaw = back ? back.face : i.face; me.vy = 0; camYaw = me.yaw + PI; camPitch = .3; wp.set(x + 1.5, me.p.y, z + 1); setTiles(); refresh(); save();
 }
-async function travel(id, from) { busy++; release(); await fadeTo(() => enter(id, from)); busy--; if (playing) { toast(ZINFO[id].name); sfx.get(); } }
+async function travel(id, from) { busy++; release(); try { await fadeTo(() => enter(id, from)); } finally { busy--; } if (playing) { toast(ZINFO[id].name); sfx.get(); } }
 
 // Word Winds: walk through the arch whose label matches the word
 let winds = null;
@@ -479,6 +487,8 @@ function frame(ms) {
   else { camHold -= dt; if (me.sp > 2 && camHold < 0) { const t = me.yaw + PI; let d = Math.abs(((t - camYaw) % (PI * 2) + PI * 3) % (PI * 2) - PI); if (d < 2.3) camYaw = turn(camYaw, t, Math.min(1, dt * 1.1)); } const cp = Math.cos(camPitch), cd = camClear(cp), to = V(me.p.x, me.p.y + (riding ? 2.4 : 1.7), me.p.z); let want = V(to.x + Math.sin(camYaw) * cp * cd, to.y + Math.sin(camPitch) * cd, to.z + Math.cos(camYaw) * cp * cd); if (Z.id === 'hollow') { const r = Math.hypot(want.x, want.z); if (r < 7) { want.x *= 7 / r; want.z *= 7 / r; } } want.y = Math.max(want.y, Z.h(want.x, want.z) + .7); const k = Math.min(1, dt * 11); cam.position.lerp(want, k); cat.lerp(to, Math.min(1, dt * 15)); cam.lookAt(cat); }
   const mc = playing ? me.p : V(0, 0, 20); sun.position.set(mc.x + 16, mc.y + 38, mc.z + 20); sun.target.position.copy(mc); Z.sky.position.copy(cam.position); Z.motes.position.set(cam.position.x, playing ? me.p.y - 2 : 0, cam.position.z);
   const mp = Z.motes.geometry.attributes.position; for (let i = 0; i < mp.count; i++) { let y = mp.getY(i) + (Z.info.snow ? -1.7 : .25) * dt; if (y < 0) y = 16; if (y > 16) y = 0; mp.setXYZ(i, mp.getX(i) + Math.sin(clock + i) * dt * .4, y, mp.getZ(i)); } mp.needsUpdate = true;
+  // safety net: never leave the controls locked with nothing on the screen
+  if (busy < 0) busy = 0; stuckT = playing && busy && $('panel').hidden && $('say').hidden && !$('help') && !$('fade').classList.contains('on') ? stuckT + dt : 0; if (stuckT > 10) { busy = 0; stuckT = 0; $('hud').hidden = false; }
   LIFE.update(dt, clock); NET.tick(dt); ambience(dt); if (playing) discover();
   // guide and action button
   if (playing) { const g = goal(), at = g && g.at; marker.visible = !!at && !view && !(winds && me.p.z < -43); if (at) { const y = Z.top(at.x, at.z), gy = y < -50 ? me.p.y : y; const dist = Math.hypot(at.x - me.p.x, at.z - me.p.z); marker.position.set(at.x, gy + (dist < 5 ? 4.4 : 3.9) + Math.sin(clock * 3) * .15, at.z); marker.children[1].visible = dist > 7; const a = Math.atan2(at.x - me.p.x, at.z - me.p.z); $('arrow').style.transform = `rotate(${(camYaw + PI - a) * 180 / PI}deg)`; }
@@ -488,6 +498,6 @@ function frame(ms) {
 }
 
 // ---------- start ----------
-async function begin(isNew) { $('title').hidden = true; if (isNew) { SV = fresh(); SV.look = { ...DEFAULT_LOOK }; await book(STORY.prologue); } playing = true; enter(SV.zone); rebuild(); cam.position.set(me.p.x, me.p.y + 3, me.p.z + 9); $('hud').hidden = false; hud(); setRun(!!SV.run); if (isNew) { me.yaw = 0; await wardrobe(true); me.yaw = PI; camYaw = 0; await pickLevels(true); toast('Drag on the left to move. Drag on the right to look around.', 5000); } else if (!SV.diff) await pickLevels(); save(); }
+async function begin(isNew) { if (playing || $('title').hidden) return; $('title').hidden = true; if (isNew) { if (hasSave && (SV.q > 2 || SV.lvl > 1)) keepCopy('-old'); SV = fresh(); SV.look = { ...DEFAULT_LOOK }; await book(STORY.prologue); } playing = true; enter(SV.zone); rebuild(); cam.position.set(me.p.x, me.p.y + 3, me.p.z + 9); $('hud').hidden = false; hud(); setRun(!!SV.run); if (!isNew) keepCopy('-bak'); if (isNew) { me.yaw = 0; await wardrobe(true); me.yaw = PI; camYaw = 0; await pickLevels(true); toast('Drag on the left to move. Drag on the right to look around.', 5000); } else if (!SV.diff) await pickLevels(); save(); }
 function titleScreen() { $('load').textContent = 'A blank last page, a wolf in a cage, and three missing songs.'; const b = $('titleBtns'); b.innerHTML = hasSave ? '<button class="btn go" data-c>Continue</button><button class="btn" data-n>New story</button>' : '<button class="btn go" data-n>Open the book</button>'; const c = b.querySelector('[data-c]'), n = b.querySelector('[data-n]'); if (c) c.onclick = () => begin(false); n.onclick = () => { if (hasSave && !n.dataset.sure) { n.dataset.sure = 1; n.textContent = 'Erase the old story and begin again?'; return; } begin(true); }; }
-function start() { const saved = { z: SV.zone, q: SV.q }; Z = null; resize(); const s = SV; if (!hasSave) { enter('hollow'); } else { enter('hollow'); s.zone = saved.z; s.q = saved.q; save(); } rebuild(); titleScreen(); requestAnimationFrame(frame); document.fonts?.ready.then(() => { if (Z && !playing) refresh(); }); }
+function start() { if (!ZINFO[SV.zone]) SV.zone = 'hollow'; const saved = { z: SV.zone, q: SV.q }; Z = null; resize(); const s = SV; if (!hasSave) { enter('hollow'); } else { enter('hollow'); s.zone = saved.z; s.q = saved.q; save(); } rebuild(); titleScreen(); requestAnimationFrame(frame); document.fonts?.ready.then(() => { if (Z && !playing) refresh(); }); }

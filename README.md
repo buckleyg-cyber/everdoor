@@ -19,3 +19,9 @@ Up to eight devices can share a code. Everybody keeps their own story, level and
 ## The lands
 
 The story moves through the Hollow, Frostfen, Cloudreach and the Moonwood. Six more doors are open from the start: Saltmere, Emberpeak, Inkwell, Tickwick, Fernwild and Shellhaven, each with a story of its own. Ten Wayfarer tales travel between them.
+
+## Saves and care
+
+`js/care.js` reads talk and questions aloud, offers the older story on the title page, and reloads if the graphics are lost. Saves live in `everdoor-save-1` on the device, with a second copy (`-bak`) made at each start and the previous story (`-old`) kept when a new one begins.
+
+When any file changes, raise the `?v=` number on every line in `index.html`, so that no device mixes old and new files.

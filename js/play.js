@@ -49,7 +49,7 @@ const PLAY = { now: null };
 function askPlay(box, q, o = {}) {
   return new Promise(res => {
     const [w, d] = q.play, kd = q.kind; let done = false, tried = 0, usedHint = 0; const how = HOW_[d.how || d.mode || w];
-    box.innerHTML = `<p class="dim">${esc(q.topic)}</p><p class="q">${esc(q.q)}</p><p class="howto">${how}</p><div data-play></div><button class="btn go" data-ok>Check</button>` + (o.hints ? `<button class="btn" data-hint>Ask ${esc(SV.wolf ? SV.wolf.name : 'the wolf')} for a hint (${o.hints} left)</button>` : '') + (o.swap ? '<button class="btn" data-swap>Ask me something else</button>' : '') + '<div data-lv><button class="txt" data-lvo>Too hard or too easy? Change the level</button></div><div data-why></div>'; box.style.cssText = 'display:grid;gap:12px;grid-template-columns:minmax(0,1fr)';
+    box.innerHTML = `<p class="dim">${esc(q.topic)}</p><p class="q">${esc(q.q)}</p><p class="howto">${how}</p><div data-play></div><button class="btn go" data-ok>Check</button>` + (o.hints ? `<button class="btn" data-hint>Ask ${esc(SV.wolf ? SV.wolf.name : 'the wolf')} for a hint (${o.hints} left)</button>` : '') + (o.swap ? '<button class="btn" data-swap>Ask me something else</button>' : '') + '<div data-lv><button class="txt" data-lvo>Too hard or too easy? Change the level</button></div><div data-why></div>' + HEAR.btn(); box.style.cssText = 'display:grid;gap:12px;grid-template-columns:minmax(0,1fr)';
     const el = box.querySelector('[data-play]'), W = PLAYS[w](el, d), why = box.querySelector('[data-why]'), see = () => why.scrollIntoView({ block: 'nearest' }); PLAY.now = { q, W };
     const finish = (r, wait_ = 0) => { done = true; PLAY.now = null; res(r); };
     box.querySelector('[data-ok]').onclick = () => {

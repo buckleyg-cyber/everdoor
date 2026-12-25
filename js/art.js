@@ -43,7 +43,9 @@ const SHOP = [
 ];
 
 const dotTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'), g = x.createRadialGradient(16, 16, 2, 16, 16, 16); g.addColorStop(0, '#fff'); g.addColorStop(.5, 'rgba(255,255,255,.8)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 32, 32); return new T.CanvasTexture(c); })();
+const FACES = {}; // every face is drawn once and shared
 function faceTex(eye, freckles, closed) {
+  const key = [eye, freckles, closed].join(); if (FACES[key]) return FACES[key];
   const c = document.createElement('canvas'); c.width = 256; c.height = 192; const x = c.getContext('2d');
   for (const s of [-1, 1]) {
     const cx = 128 + s * 50;
@@ -58,7 +60,7 @@ function faceTex(eye, freckles, closed) {
   }
   if (freckles) { x.fillStyle = 'rgba(130,70,40,.6)'; for (const [a, b] of [[88, 116], [98, 122], [108, 115], [148, 115], [158, 122], [168, 116]]) { x.beginPath(); x.arc(a, b, 2.8, 0, 7); x.fill(); } }
   x.strokeStyle = '#8a3a3c'; x.lineWidth = 5; x.beginPath(); x.arc(128, 126, 16, .35, PI - .35); x.stroke();
-  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t;
+  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.keep = 1; return FACES[key] = t;
 }
 const faceGeo = new T.SphereGeometry(.505, 24, 16, PI / 2 - .85, 1.7, PI * .3, PI * .42);
 
@@ -185,6 +187,8 @@ function makeFoe(kind) {
 }
 function animFoe(g, dt) { const u = g.userData; if (u.kind === 'wolf') return animWolf(g, dt, 0); u.t += dt; const c = g.children; const y = u.kind === 'float' ? Math.sin(u.t * 2) * .13 + .15 : Math.sin(u.t * 1.6) * .03; for (const k of c) if (!(u.wings || []).includes(k)) k.position.y = y; (u.wings || []).forEach((w, i) => w.rotation.z = (i ? 1 : -1) * (.2 + Math.sin(u.t * 3) * .35)); }
 
+dotTex.keep = 1; for (const g of Object.values(G)) g.keep = 1;
+if (!CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) { this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r); this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath(); }; // older iPads
 function sprite(text, o = {}) {
   const c = document.createElement('canvas'), x = c.getContext('2d'), f = `700 ${o.px || 44}px "Alegreya Sans", sans-serif`; x.font = f;
   c.width = x.measureText(text).width + 48; c.height = (o.px || 44) + 32; x.font = f; x.textAlign = 'center'; x.textBaseline = 'middle';
