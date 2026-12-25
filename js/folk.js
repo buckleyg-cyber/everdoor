@@ -158,7 +158,7 @@ const AG = { // the engine
   },
   pal: n => (SV.pals || {})[n] || 0,
   like(n, k = 1) { SV.pals ||= {}; const o = SV.pals[n] || 0; SV.pals[n] = Math.min(9, o + k); if (o < 3 && SV.pals[n] >= 3) { SV.coins += 10; sfx.win(); toast(`${n} is now your friend, and gives you 10 petals.`, 4200); } save(); },
-  first: n => (/^(The|A|Old|Aunt|Farmer|Mayor|Sir|Granny|Midshipman|Mr) /.test(n) ? n : n.split(/,| the | /)[0]),
+  first: n => (/^(The|A|Old|Aunt|Auntie|Farmer|Mayor|Sir|Granny|Midshipman|Mr|Miss|Lady|Captain|Professor|Postmistress) /.test(n) ? n : n.split(/,| the | /)[0]),
 };
 
 // ---------- setting out each realm ----------

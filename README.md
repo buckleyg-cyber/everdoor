@@ -18,7 +18,9 @@ Up to eight devices can share a code. Everybody keeps their own story, level and
 
 ## The lands
 
-The story moves through the Hollow, Frostfen, Cloudreach and the Moonwood. Six more doors are open from the start: Saltmere, Emberpeak, Inkwell, Tickwick, Fernwild and Shellhaven, each with a story of its own. Ten Wayfarer tales travel between them.
+The story moves through the Hollow, Frostfen, Cloudreach and the Moonwood. Nine more doors are open from the start: Saltmere, Emberpeak, Inkwell, Tickwick, Fernwild, Shellhaven, Sunspire, Marigold Moon and Sugarfold, each with a story of its own. Sixteen Wayfarer tales travel between them.
+
+`js/ease.js` helps players to find their way: the arrow leads round water and buildings, and the Map page has quick travel to any land already visited.
 
 ## Saves and care
 
