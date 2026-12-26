@@ -43,6 +43,7 @@ const SHOP = [
 ];
 
 const dotTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'), g = x.createRadialGradient(16, 16, 2, 16, 16, 16); g.addColorStop(0, '#fff'); g.addColorStop(.5, 'rgba(255,255,255,.8)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 32, 32); return new T.CanvasTexture(c); })();
+const HATS_ = Object.create(null), BACKS = Object.create(null), WEARS = Object.create(null); // sold in the shop, and drawn in goods.js
 const FACES = {}; // every face is drawn once and shared
 function faceTex(eye, freckles, closed) {
   const key = [eye, freckles, closed].join(); if (FACES[key]) return FACES[key];
@@ -62,7 +63,7 @@ function faceTex(eye, freckles, closed) {
   x.strokeStyle = '#8a3a3c'; x.lineWidth = 5; x.beginPath(); x.arc(128, 126, 16, .35, PI - .35); x.stroke();
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.keep = 1; return FACES[key] = t;
 }
-const faceGeo = new T.SphereGeometry(.505, 24, 16, PI / 2 - .85, 1.7, PI * .3, PI * .42);
+const faceGeo = new T.SphereGeometry(.505, 24, 16, PI / 2 - .85, 1.7, PI * .3, PI * .42); faceGeo.keep = 1; // shared by every face, so never freed
 
 // Person or animal villager. Faces +z, about 2.2 tall, feet at 0.
 function makeHero(look, o = {}) {
@@ -123,6 +124,7 @@ function makeHero(look, o = {}) {
   if (hat === 'nemes') { h.push(P('half', '#3f6fc0', 0, .06, -.05, 1.2, 1.2, 1.2, -.12), P('ring', '#ffd873', 0, .3, -.02, 1.1, 1.1, 1, PI / 2 - .1), P('cone', '#ffd873', 0, .5, .5, .14, .34, .14), P('sph', '#e0344a', 0, .38, .56, .1)); for (const s of [-1, 1]) for (let i = 0; i < 5; i++) h.push(P('box', i % 2 ? '#ffd873' : '#3f6fc0', s * (.54 + i * .015), .16 - i * .16, .02, .2, .17, .62)); }
   if (hat === 'astro') h.push(P('half', '#f4f4ff', 0, .06, -.08, 1.36, 1.32, 1.34, -.3), P('ring', '#e8794a', 0, .16, .02, 1.3, 1.3, .8, PI / 2 - .5), P('cyl', '#e8794a', -.66, .02, -.05, .34, .16, .34, 0, 0, PI / 2), P('cyl', '#e8794a', .66, .02, -.05, .34, .16, .34, 0, 0, PI / 2), P('cyl', '#d8dce6', .66, .5, -.05, .04, .7, .04), P('sph', '#ffd873', .66, .88, -.05, .14));
   if (hat === 'cupcake') { h.push(P('tap', '#8a5a3a', 0, .6, -.04, .96, .36, .96, PI), P('sph', '#ff9ac0', 0, .82, -.04, 1.06, .36, 1.06), P('sph', '#ff9ac0', 0, 1.02, -.04, .76, .32, .76), P('sph', '#ffb8d4', 0, 1.18, -.04, .46, .28, .46), P('sph', '#e0344a', 0, 1.38, -.04, .22)); for (let i = 0; i < 9; i++) h.push(P('sph', ['#ffe27a', '#8fd8ff', '#fff'][i % 3], Math.cos(i * 2.4) * .44, .9 + i % 3 * .1, Math.sin(i * 2.4) * .44 - .04, .09)); }
+  if (HATS_[hat]) h.push(...HATS_[hat]());
   if (hat === 'witch') h.push(P('cyl', '#3b2f5e', 0, .42, -.02, 1.7, .07, 1.7), P('cone', '#4a3c78', 0, .85, -.04, .98, .9, .98), P('cone', '#4a3c78', .16, 1.3, -.08, .4, .6, .4, 0, 0, -.6), P('cyl', '#ffd873', 0, .5, -.02, 1, .12, 1));
   if (hat === 'bunny') for (const s of [-1, 1]) h.push(P('cap', '#e8d8e0', s * .22, .95, 0, .2, .55, .12, 0, 0, -s * .16), P('cap', '#ff9ab8', s * .22, .95, .05, .1, .45, .08, 0, 0, -s * .16));
   if (hat === 'laurel') for (let i = 0; i < 12; i++) { const a = i / 12 * PI * 2 + .26; h.push(P('ico', i % 2 ? '#5fae5a' : '#8fd07a', Math.cos(a) * .52, .36, Math.sin(a) * .52, .26, .13, .16, 0, -a, .5)); }
@@ -137,6 +139,7 @@ function makeHero(look, o = {}) {
   let cape = null;
   if (!o.noCape) { const cg = new T.CylinderGeometry(.3, .56, 1, 12, 3, true, PI * .55, PI * .9); cape = grp(0, 1.34, -.02, merge([P(cg, o.cape || c('cape'), 0, -.5, 0, 1, 1, .9), P('ring', o.cape || c('cape'), 0, .02, .02, .54, .5, 1.6, PI / 2)], new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }))); b.add(cape); }
   Object.assign(root.userData, { b, legs, arms, head, cape, t: Math.random() * 9 });
+  if (BACKS[look.back] && !o.animal) { const k = BACKS[look.back]; if (k.parts) b.add(merge(k.parts(), soft)); if (k.wing) { const w = [-1, 1].map(s => grp(s * .1, 1.18, -.26, merge(k.wing(s), k.glow ? glowMat : soft))); b.add(...w); root.userData.wings = w; } if (cape) { cape.visible = false; } }
   return root;
 }
 function animHero(g, dt, speed, air, cast) {
@@ -145,6 +148,7 @@ function animHero(g, dt, speed, air, cast) {
   L(u.legs[0], air ? .5 : s * k * .95); L(u.legs[1], air ? -.4 : -s * k * .95);
   L(u.arms[0], cast ? -2.6 : air ? -2.2 : -s * k * .9); L(u.arms[1], cast ? -2.6 : air ? -2.2 : s * k * .9);
   u.b.position.y = speed > .3 ? Math.abs(s) * .07 * k : Math.sin(u.t) * .018; u.b.rotation.x = k * .1;
+  if (u.wings) { const f = Math.sin(u.t * (air ? 2.4 : 1) + (air ? clock * 14 : 0)) * (air ? .7 : .2) + .25; u.wings[0].rotation.y = f; u.wings[1].rotation.y = -f; }
   if (u.cape) L(u.cape, .1 + k * .75 + (air ? .5 : 0) + Math.sin(u.t * .8) * .05);
   if (u.face) { u.bl = (u.bl || 2) - dt; u.face[0].material = u.face[u.bl < .12 ? 2 : 1]; if (u.bl < 0) u.bl = 2 + Math.random() * 3; }
 }
@@ -154,10 +158,12 @@ function makeWolf(c1, c2, eye = '#ffd45e', o = {}) {
   const root = grp(), body = [P('cap', c1, 0, .78, -.05, .56, .62, .56, PI / 2), P('sph', c1, 0, .86, .42, .7, .74, .66), P('sph', c2, 0, .72, .54, .52, .56, .5)];
   if (o.wear === 'scarf') body.push(P('ring', '#d8324f', 0, 1.02, .5, .74, .66, 2, PI / 2 - .5), P('box', '#d8324f', .22, .74, .78, .16, .4, .05, .2));
   if (o.wear === 'garland') for (let i = 0; i < 10; i++) { const a = i / 10 * PI * 2; body.push(P('sph', ['#ff8fa8', '#fff2c8', '#c79bff'][i % 3], Math.cos(a) * .37, 1.0 + Math.sin(a) * -.16, .5 + Math.sin(a) * .34, .17)); }
+  const wr = WEARS[o.wear]?.(), wing = wr?.w; if (wr?.b) body.push(...wr.b);
   root.add(merge(body, soft));
   const legs = [[-.18, .42], [.18, .42], [-.18, -.42], [.18, -.42]].map(([x, z]) => { const g = grp(x, .66, z, merge([P('cap', c1, 0, -.22, 0, .19, .3, .2), P('sph', c2, 0, -.56, .05, .22, .18, .3)], soft)); root.add(g); return g; });
   const hp = [P('sph', c1, 0, 0, 0, .62, .56, .58), P('sph', c2, 0, -.1, .28, .32, .26, .5), P('sph', c2, -.18, -.08, .12, .3, .32, .34), P('sph', c2, .18, -.08, .12, .3, .32, .34), P('sph', '#22181c', 0, -.02, .53, .12, .1, .1),
     P('cone', c1, -.19, .36, -.04, .24, .38, .14, 0, 0, .15), P('cone', c1, .19, .36, -.04, .24, .38, .14, 0, 0, -.15), P('cone', '#efb3ae', -.19, .34, .02, .13, .24, .08, 0, 0, .15), P('cone', '#efb3ae', .19, .34, .02, .13, .24, .08, 0, 0, -.15)];
+  if (wr?.h) hp.push(...wr.h); if (wing) root.add(...[-1, 1].map(s => grp(s * .2, 1.05, .05, merge(wing(s), soft))));
   const head = grp(0, 1.24, .74, merge(hp, soft)), e = [];
   for (const s of [-1, 1]) e.push(P('sph', eye, s * .15, .06, .235, .12, .13, .08), P('sph', '#17121a', s * .15, .06, .27, .06, .09, .05));
   head.add(merge(e, glowMat, false)); root.add(head);

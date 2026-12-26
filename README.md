@@ -22,6 +22,8 @@ The story moves through the Hollow, Frostfen, Cloudreach and the Moonwood. Nine 
 
 `js/ease.js` helps players to find their way: the arrow leads round water and buildings, and the Map page has quick travel to any land already visited.
 
+`js/goods.js` is the list of everything Orla sells, with the models. `js/market.js` is the shop itself, with the daily bargains, trails, moves and party things. `js/den.js` is the house that each player owns in the Hollow, and its furniture. Petals are earned by playing: nothing in the game costs real money.
+
 ## Saves and care
 
 `js/care.js` reads talk and questions aloud, offers the older story on the title page, and reloads if the graphics are lost. Saves live in `everdoor-save-1` on the device, with a second copy (`-bak`) made at each start and the previous story (`-old`) kept when a new one begins.
