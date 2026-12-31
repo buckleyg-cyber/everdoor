@@ -36,6 +36,10 @@ On an iPad, use Share, then **Add to Home Screen**. Safari can clear a website's
 
 `js/help.js` gives a worked answer in any hands-on puzzle after two misses, so nobody playing alone is ever stuck.
 
+## The Court of Three Spells
+
+`js/magic.js` holds a corner of Sunspire where the working out is the spell itself. `LIGHT`, `WEIGH` and `WORDS_` each make a new puzzle for a level (-1 to 3), draw it, build it in the world, and `cast` it truthfully: a mirror set wrongly sends the light where that mirror would really send it. Two perfect castings in a row raise the level, two hard ones lower it. To add another, give it the same functions and a place in `SPOT3`.
+
 ## Playing without the internet
 
 `sw.js` keeps the whole game on the device after the first visit, and the title page says when it is ready. Playing together still needs a connection. The lettering is in `fonts/`, under the SIL Open Font Licence.
