@@ -24,7 +24,7 @@ The story moves through the Hollow, Frostfen, Cloudreach and the Moonwood. Nine 
 
 `js/goods.js` is the list of everything Orla sells, with the models. `js/market.js` is the shop itself, with the daily bargains, trails, moves and party things. `js/den.js` is the house that each player owns in the Hollow, and its furniture. Petals are earned by playing: nothing in the game costs real money.
 
-`js/mem.js` remembers which topics each player finds easy and hard. A missed topic comes back a few questions later and again the next day, and a known one comes back after longer and longer gaps. It is kept in each player's own save, and never leaves the device. `js/vault.js` is the Fourfold Door, a new puzzle each day made from the date, so every device has the same one. It can always be finished alone, for the same reward: nothing in the game may ever need a second player.
+`js/mem.js` remembers which topics each player finds easy and hard. A missed topic comes back a few questions later and again the next day, and a known one comes back after longer and longer gaps. It is kept in each player's own save, and never leaves the device. `js/range.js` holds the First steps level, for about Years 2 and 3, and the hardest world questions. `js/vault.js` is the Fourfold Door, a new puzzle each day made from the date, so every device has the same one. It can always be finished alone, for the same reward: nothing in the game may ever need a second player.
 
 ## Saves and care
 

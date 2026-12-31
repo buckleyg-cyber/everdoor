@@ -1,7 +1,7 @@
 // The stories of Tickwick, Fernwild and Shellhaven, new companions and mounts, and the ten Wayfarer tales that cross from land to land.
 
 // ---------- questions used by the quests ----------
-const widgetQ = (topic, w) => { const l = clamp(D(LESSONS[topic][0]) + R(0, 1), 0, 5); let q = null; for (let i = 0; i < 90; i++) { q = handQ(topic, i < 30 ? l : l + 1); if (q.play[0] === w) return q; } return q; };
+const widgetQ = (topic, w) => { const l = clamp(D(LESSONS[topic][0]) + (tiny(LESSONS[topic][0]) ? 0 : R(0, 1)), 0, 5); let q = null; for (let i = 0; i < 90; i++) { q = handQ(topic, i < 30 ? l : l + 1); if (q.play[0] === w) return q; } return q; };
 // a run of questions. make(i) gives each one. True once enough are right, false if she leaves
 async function trial(title, make, n) {
   let k = 0; return withPanel(async () => { while (k < n) { const p = panel(`<div class="top"><h2>${esc(title)}</h2><b>${k} of ${n}</b></div><div></div>`, 'wide'), q = PZ.q = make(k), r = await ask(p.lastChild, q, { hints: 1 }); adapt(q.kind || LESSONS[q.topic][0], r.ok && !r.tried); if (r.ok) { k++; continue; } const p2 = panel('<h2>Not quite</h2><p class="q">You can have as many goes as you like. Would you like to see how these work?</p><div class="row"><button class="btn" data-v="x">Come back later</button><button class="btn" data-v="t">Teach me</button><button class="btn go" data-v="g">Another go</button></div>', 'wide'), v = await click(p2, '.btn'); if (v === 'x') return false; if (v === 't') await GD.lesson(q.topic); } return true; });
