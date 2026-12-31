@@ -11,10 +11,9 @@ const ZINFO = {
 let lastTint = null;
 function ground(size, seg, h, colour) {
   lastTint = colour;
-  const g = new T.PlaneGeometry(size, size, seg, seg).rotateX(-PI / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, h(p.getX(i), p.getZ(i)));
-  const n = g.toNonIndexed(), q = n.attributes.position, c = new Float32Array(q.count * 3), k = new T.Color();
-  for (let i = 0; i < q.count; i += 3) { const x = (q.getX(i) + q.getX(i + 1) + q.getX(i + 2)) / 3, z = (q.getZ(i) + q.getZ(i + 1) + q.getZ(i + 2)) / 3; k.set(colour(x, z, h(x, z))); const j = .96 + Math.random() * .07; for (let v = 0; v < 3; v++) c.set([k.r * j, k.g * j, k.b * j], (i + v) * 3); }
-  n.setAttribute('color', new T.BufferAttribute(c, 3)); n.computeVertexNormals(); const m = new T.Mesh(n, flat); m.receiveShadow = true; return m;
+  seg = Math.min(200, Math.round(seg * 1.35)); const g = new T.PlaneGeometry(size, size, seg, seg).rotateX(-PI / 2), p = g.attributes.position, c = new Float32Array(p.count * 3), k = new T.Color();
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), y = h(x, z); p.setY(i, y); k.set(colour(x, z, y)); c.set([k.r, k.g, k.b], i * 3); }
+  g.setAttribute('color', new T.BufferAttribute(c, 3)); g.computeVertexNormals(); const m = new T.Mesh(g, landMat); m.receiveShadow = true; return m;
 }
 const near = (list, x, z, pad) => list.some(([a, b, r]) => Math.hypot(x - a, z - b) < r + pad);
 const segD = (x, z, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t); };
@@ -133,11 +132,11 @@ function buildZone(id) {
   if (!Z.petals.length) scatter(60, (x, z) => { if (Math.hypot(x, z) < Z.R - 8 && !Z.solids.some(s => Math.hypot(s.x - x, s.z - z) < s.r + 1)) Z.petals.push([x, Z.h(x, z) + .8, z]); });
   Z.top = (x, z) => Z.hh ? Z.hh(x, z) : Math.max(Z.h(x, z), ...Z.plats.filter(p => Math.hypot(p.x - x, p.z - z) < p.r).map(p => p.top));
   Z.g.add(mergeChunks(deco, flat), mergeChunks(glow, glowMat, false, 80));
-  if (Z.water) { const w = new T.Mesh(new T.CircleGeometry(Z.water.r, 40).rotateX(-PI / 2), new T.MeshLambertMaterial({ color: Z.water.c, transparent: true, opacity: .8 })); w.position.set(Z.water.x, Z.water.y, Z.water.z); Z.g.add(w); }
+  if (Z.water) { const w = new T.Mesh(new T.CircleGeometry(Z.water.r, 40).rotateX(-PI / 2), waterMat(Z.water.c)); waveTo(w); w.position.set(Z.water.x, Z.water.y, Z.water.z); Z.g.add(w); }
   // sky
   const sg = new T.SphereGeometry(230, 32, 20), sp = sg.attributes.position, sc = new Float32Array(sp.count * 3), [c0, c1, c2] = Z.info.sky.map(c => new T.Color(c)), k = new T.Color();
   for (let i = 0; i < sp.count; i++) { const y = sp.getY(i) / 230; y > .28 ? k.lerpColors(c1, c0, Math.min(1, (y - .28) / .5)) : k.lerpColors(c2, c1, Math.max(0, (y + .05) / .33)); sc.set([k.r, k.g, k.b], i * 3); }
-  sg.setAttribute('color', new T.BufferAttribute(sc, 3)); Z.sky = new T.Mesh(sg, new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide, fog: false, depthWrite: false })); Z.sky.renderOrder = -2; Z.sky.frustumCulled = false; Z.g.add(Z.sky);
+  sg.setAttribute('color', new T.BufferAttribute(sc, 3)); Z.sky = waveTo(new T.Mesh(sg, skyMat(Z.info))); Z.sky.renderOrder = -2; Z.sky.frustumCulled = false; Z.g.add(Z.sky);
   if (Z.info.stars) { const p = []; for (let i = 0; i < 500; i++) { const a = rnd() * 6.28, y = .12 + rnd() * .88, r = Math.sqrt(1 - y * y); p.push(Math.cos(a) * r * 210, y * 210, Math.sin(a) * r * 210); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); Z.sky.add(new T.Points(g, new T.PointsMaterial({ color: '#fff', size: 1.6, sizeAttenuation: false, fog: false })), (() => { const m = new T.Mesh(new T.SphereGeometry(15, 28, 20), new T.MeshBasicMaterial({ color: '#fdf6dc', fog: false })); m.position.set(-40, 92, -180); return m; })()); }
   // drifting motes or snow
   const mp = []; for (let i = 0; i < 260; i++) mp.push((Math.random() - .5) * 50, Math.random() * 16, (Math.random() - .5) * 50); const mg = new T.BufferGeometry(); mg.setAttribute('position', new T.Float32BufferAttribute(mp, 3));

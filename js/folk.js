@@ -115,7 +115,7 @@ const AG = { // the engine
   eve: () => Z.info.day ? (Z.night || 0) > .45 : clock % 260 > 170,
   // only one voice at a time in any small group, so that bubbles never cover each other
   say(a, text, ms) { if (a.st === 'chat' || ms) { for (const b of Z.agents) if (b !== a && b.bub && AG.near(a.m.position, b.m.position) < 5) LIFE.unbubble(b); } else if (Z.agents.some(b => b !== a && b.bub && AG.near(a.m.position, b.m.position) < 4.5)) return; LIFE.bubble(a, text, ms); },
-  hold(a, name) { if (a.held === name) return; if (a.prop) { a.prop.parent.remove(a.prop); a.prop.geometry.dispose(); a.prop = null; } a.held = name; if (name && HELD[name]) { a.prop = merge(HELD[name], soft); a.m.userData.arms[1].add(a.prop); } },
+  hold(a, name) { if (a.held === name) return; if (a.prop) { a.prop.parent.remove(a.prop); a.prop.geometry.dispose(); a.prop = null; } a.held = name; if (name && HELD[name]) { a.prop = merge(HELD[name], soft); (a.m.userData.hold || a.m.userData.arms[1]).add(a.prop); } },
   // walk towards a place, sliding round whatever is in the way. True on arrival.
   go(a, x, z, sp, dt, near = .35) {
     const p = a.m.position, dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz); if (d < near) { a.sp = 0; return true; } let h = Math.atan2(dx, dz); if (a.side > 0) { a.side -= dt; h += a.dir * 1.25; } const st = Math.min(d, sp * dt); let ok = false;
@@ -211,7 +211,7 @@ AG.update = (dt, t) => {
       case 'jump': face = Math.atan2(me.p.x - p.x, me.p.z - p.z); pose = 'Cheer'; if (a.t < 0) { a.st = 'idle'; a.t = .5; } break;
     }
     if (a.cheer > 0) { a.cheer -= dt; pose = 'Cheer'; } if (a.copy) { a.ct -= dt; pose = a.copy; if (a.copy === 'Sit') lift = -.42; if (a.ct < 0 || a.sp > .5) a.copy = ''; } if (a.wave > 0) { a.wave -= dt; if (!a.copy && !['carry', 'fish', 'music'].includes(pose)) pose = 'Wave'; }
-    if (face !== null) a.m.rotation.y = turn(a.m.rotation.y, face, Math.min(1, dt * 6)); if (!far) { animHero(a.m, dt, a.sp * 1.8, false, false); AG.pose(a.m, pose, t + a.home[0], dt); if (lift && a.sp < .1) a.m.userData.b.parent.position.y = (a.st === 'work' && a.stn ? a.stn.y : AG.Y(p.x, p.z)) + lift; }
+    if (face !== null) a.m.rotation.y = turn(a.m.rotation.y, face, Math.min(1, dt * 6)); if (!far) { animHero(a.m, dt, a.sp * 1.8, false, false); a.m.userData.low = Math.max(-.42, lift || -.3); AG.pose(a.m, pose, t + a.home[0], dt); if (lift && a.sp < .1) a.m.userData.b.parent.position.y = (a.st === 'work' && a.stn ? a.stn.y : AG.Y(p.x, p.z)) + lift; }
     if (!playing || busy || a.st === 'follow') continue; a.hi -= dt;
     // noticing the player
     if (d < 1.15 && me.sp > 8 && a.hi < 70 && !a.oof) { a.oof = 3; AG.say(a, pick(['Oof! Mind out!', 'Steady!', 'Where is the fire?', 'Slow down, whirlwind!'])); a.copy = 'Cheer'; a.ct = .5; } a.oof = Math.max(0, (a.oof || 0) - dt);

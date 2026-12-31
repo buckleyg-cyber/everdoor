@@ -41,7 +41,7 @@ function burst(x, y, z, col, n = 18, s = 4) { const c = new T.Color(col); for (l
 let toastT; function toast(m, ms = 2600) { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms); }
 let talkQ = Promise.resolve(), stuckT = 0;
 // give back the memory of something that has left the world, labels and all
-function bin(o) { if (!o) return; o.traverse(m => { if (m.geometry && !m.isSprite && !m.geometry.keep) m.geometry.dispose(); for (const q of [m.material].flat()) if (q?.map && !q.map.keep) { q.map.dispose(); q.dispose(); } }); }
+function bin(o) { if (!o) return; o.traverse(m => { if (m.geometry && !m.isSprite && !m.geometry.keep) m.geometry.dispose(); if (m.skeleton) m.skeleton.dispose(); for (const q of [m.material].flat()) if (q?.map && !q.map.keep) { q.map.dispose(); q.dispose(); } }); }
 function talk(name, text, opts = ['Next'], book = false) {
   // one conversation at a time: a second one waits for the first to finish
   const turn_ = talkQ; let over_; talkQ = new Promise(r => over_ = r); busy++; release(); return turn_.then(() => new Promise(res => {
@@ -448,7 +448,7 @@ async function emotes() { if (busy || !playing) return; const L = EMOTES.filter(
 let stepN = 0;
 function extras(dt) {
   const u = hero.userData, s = SV.q > 23 ? 1.25 : 1.05; if (riding) { hero.position.y += .72 * s; u.legs[0].rotation.set(-1.1, 0, -.75); u.legs[1].rotation.set(-1.1, 0, .75); u.b.rotation.x = me.sp > 2 ? .22 : 0; } else { u.legs[0].rotation.z = u.legs[1].rotation.z = 0; }
-  u.b.rotation.y = u.b.rotation.z = 0; if (emote) { emoteT -= dt; const k = clock * 9; if (emote === 'Wave') { u.arms[1].rotation.x = -2.8; u.arms[1].rotation.z = Math.sin(k) * .4; } if (emote === 'Dance') { u.b.rotation.y = Math.sin(k * .7) * .6; u.b.rotation.z = Math.sin(k) * .14; u.arms[0].rotation.x = -1.5 + Math.sin(k) * 1.2; u.arms[1].rotation.x = -1.5 - Math.sin(k) * 1.2; u.b.position.y = Math.abs(Math.sin(k)) * .16; } if (emote === 'Cheer') { u.arms[0].rotation.x = u.arms[1].rotation.x = -2.8; hero.position.y += Math.abs(Math.sin(k * .8)) * .5; } if (emote === 'Sit') { hero.position.y -= .42; u.legs[0].rotation.x = u.legs[1].rotation.x = -1.5; } if (emote === 'Howl') { u.head.rotation.x = -.6; } if (emoteT <= 0) emote = null; } poseMove(hero, emote); if (emote !== 'Howl') u.head.rotation.x *= .85; if (emote !== 'Wave') u.arms[1].rotation.z = 0;
+  u.b.rotation.y = u.b.rotation.z = 0; if (emote) { emoteT -= dt; const k = clock * 9; if (emote === 'Wave') { u.arms[1].rotation.x = -2.8; u.arms[1].rotation.z = Math.sin(k) * .4; } if (emote === 'Dance') { u.b.rotation.y = Math.sin(k * .7) * .6; u.b.rotation.z = Math.sin(k) * .14; u.arms[0].rotation.x = -1.5 + Math.sin(k) * 1.2; u.arms[1].rotation.x = -1.5 - Math.sin(k) * 1.2; u.b.position.y = Math.abs(Math.sin(k)) * .16; } if (emote === 'Cheer') { u.arms[0].rotation.x = u.arms[1].rotation.x = -2.8; hero.position.y += Math.abs(Math.sin(k * .8)) * .5; } u.low = riding ? .1 : emote === 'Sit' ? -.42 : -.3; if (emote === 'Sit') { hero.position.y -= .42; u.legs[0].rotation.x = u.legs[1].rotation.x = -1.5; } if (emote === 'Howl') { u.head.rotation.x = -.6; } if (emoteT <= 0) emote = null; } poseMove(hero, emote); if (emote !== 'Howl') u.head.rotation.x *= .85; if (emote !== 'Wave') u.arms[1].rotation.z = 0;
   const want = me.fast ? 7 : 0; if (Math.abs(want - fovKick) > .2) { fovKick += (want - fovKick) * Math.min(1, dt * 5); cam.fov = (innerWidth < innerHeight ? 66 : 55) + fovKick; cam.updateProjectionMatrix(); }
   if (me.sp > 1.5 && me.air === 0) { stepN += dt * me.sp; if (stepN > (me.fast ? 3.4 : 2.5)) { stepN = 0; tone(Z.info.snow ? 420 : 130, .07, me.fast ? .05 : .03, Z.info.snow ? 'sawtooth' : 'sine', 0, 80); if (me.fast) burst(me.p.x, me.p.y + .15, me.p.z, Z.info.snow ? '#ffffff' : '#e8d8b0', 4, 1.6); } }
   if (sense) { sense.left -= dt; sense.next -= dt; if (sense.next < 0) { sense.next = .09; const k = (6 - sense.left) * 1.1 % 1, w = WAYF.way(sense.t), d = Math.hypot(w.x - me.p.x, w.z - me.p.z), r = Math.min(1, 16 / Math.max(d, 1)) * k, x = me.p.x + (w.x - me.p.x) * r, z = me.p.z + (w.z - me.p.z) * r, y = Z.top(x, z); burst(x, (y < -50 ? me.p.y : y) + .8, z, '#ffd873', 5, 1.2); } if (sense.left < 0) sense = null; }
@@ -463,7 +463,7 @@ function ambience(dt) {
 $('run').addEventListener('click', () => setRun(!SV.run)); $('cast').addEventListener('click', cast); $('wolfBtn').addEventListener('click', wolfSense); $('ride').addEventListener('click', ride); $('emote').addEventListener('click', emotes);
 
 // ---------- loop ----------
-const cpos = V(0, 14, 44), cat = V(0, 6, 0); let last = 0, clock = 0, slow = 0, frames = 0;
+const cpos = V(0, 14, 44), cat = V(0, 6, 0); let last = 0, clock = 0, slow = 0, frames = 0, thrift = false;
 marker = grp(0, 0, 0, merge([P('rock', '#ff6f91', 0, 0, 0, .55, .85, .55)], glowMat, false), new T.Mesh(new T.CylinderGeometry(.55, .55, 60, 14, 1, true), new T.MeshBasicMaterial({ color: '#ffd0dc', transparent: true, opacity: .16, depthWrite: false, side: T.DoubleSide, fog: false }))); marker.children[1].position.y = 29; scene.add(marker); marker.visible = false;
 let camNow = 8.5;
 function camClear(cp) { // pull the camera in when a tree or wall is in the way
@@ -473,7 +473,8 @@ function camClear(cp) { // pull the camera in when a tree or wall is in the way
 }
 function frame(ms) {
   requestAnimationFrame(frame); const raw = (ms - last) / 1000, dt = Math.min(.045, raw); last = ms; clock += dt; if (!Z || !hero) return;
-  if (playing && raw < .5 && ++frames > 90 && dpr > 1) { slow += raw > .03 ? 1 : -1; slow = Math.max(0, slow); if (slow > 60) { dpr = Math.max(1, dpr - .35); rd.setPixelRatio(dpr); resize(); slow = 0; } }
+  if (playing && raw < .5 && ++frames > 90 && !thrift) { slow += raw > .03 ? 1 : -1; slow = Math.max(0, slow); if (slow > 60) { if (dpr > 1) { dpr = Math.max(1, dpr - .35); rd.setPixelRatio(dpr); resize(); } else { thrift = true; rd.shadowMap.autoUpdate = false; } slow = 0; } }
+  if (thrift) rd.shadowMap.needsUpdate = ++frames % 2 === 0; // an older iPad redraws the shadows every other frame
   for (const f of Z.tick) f(clock, dt); if (playing) walk(dt); casting -= dt; howling -= dt;
   hero.visible = playing; hero.position.copy(me.p); hero.rotation.y = me.yaw; animHero(hero, dt, riding ? 0 : me.sp, !riding && me.air > .06, casting > 0); extras(dt);
   const [ff] = floorAt(me.p.x, me.p.z, me.p.y); blob.visible = playing && ff > -50 && me.air > .05; blob.position.set(me.p.x, ff + .04, me.p.z);

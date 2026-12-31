@@ -20,6 +20,8 @@ Up to eight devices can share a code. Everybody keeps their own story, level and
 
 The story moves through the Hollow, Frostfen, Cloudreach and the Moonwood. Nine more doors are open from the start: Saltmere, Emberpeak, Inkwell, Tickwick, Fernwild, Shellhaven, Sunspire, Marigold Moon and Sugarfold, each with a story of its own. Sixteen Wayfarer tales travel between them.
 
+`js/body.js` builds people, animal villagers and wolves: one jointed mesh each. Poses elsewhere turn the hips, shoulders and head, and `settle()` works out knees and elbows. `js/land.js` draws the surfaces of the world (grass, wood grain, roof tiles, leaves, water, clouds). Every picture is drawn in code when the page opens, so there is nothing extra to download. If a device is slow, the game lowers the sharpness first, then redraws shadows every other frame.
+
 `js/ease.js` helps players to find their way: the arrow leads round water and buildings, and the Map page has quick travel to any land already visited.
 
 `js/goods.js` is the list of everything Orla sells, with the models. `js/market.js` is the shop itself, with the daily bargains, trails, moves and party things. `js/den.js` is the house that each player owns in the Hollow, and its furniture. Petals are earned by playing: nothing in the game costs real money.
