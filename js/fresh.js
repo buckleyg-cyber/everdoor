@@ -7,7 +7,7 @@ const askedSet = new Set(ASKED);
 const wasAsked = k => askedSet.has(hashQ(k));
 function remember(k) { const h = hashQ(k), i = ASKED.indexOf(h); if (i >= 0) ASKED.splice(i, 1); ASKED.push(h); askedSet.add(h); while (ASKED.length > 5000) askedSet.delete(ASKED.shift()); try { localStorage.setItem('everdoor-asked', JSON.stringify(ASKED)); } catch {} }
 // call a generator until it gives something she has not met
-function unseen(gen, key = q => q.key || q.q) { let q; for (let i = 0; i < 250; i++) { q = gen(); if (q && !wasAsked(key(q))) break; } remember(key(q)); return q; }
+function unseen(gen, key = q => q.key || q.q) { let q = null; for (let i = 0; i < 250 || !q && i < 5000; i++) { const n = gen(); if (!n) continue; q = n; if (!wasAsked(key(q))) break; } remember(key(q)); return q; } // some draws come to nothing, so hold on to the last good one
 // from a fixed list: something new, or else whatever was met longest ago
 function unseenOf(list, key) { const n = list.filter(x => !wasAsked(key(x))), x = n.length ? pick(n) : list.slice().sort((a, b) => ASKED.indexOf(hashQ(key(a))) - ASKED.indexOf(hashQ(key(b))))[0]; remember(key(x)); return x; }
 const some = (a, n) => shuffle([...new Set(a)]).slice(0, n), cap = s => s[0].toUpperCase() + s.slice(1), an = w => (/^[aeiou]/i.test(w) ? 'an ' : 'a ') + w;

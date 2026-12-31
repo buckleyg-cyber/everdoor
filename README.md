@@ -40,6 +40,14 @@ On an iPad, use Share, then **Add to Home Screen**. Safari can clear a website's
 
 `js/magic.js` holds a corner of Sunspire where the working out is the spell itself. `LIGHT`, `WEIGH` and `WORDS_` each make a new puzzle for a level (-1 to 3), draw it, build it in the world, and `cast` it truthfully: a mirror set wrongly sends the light where that mirror would really send it. Two perfect castings in a row raise the level, two hard ones lower it. To add another, give it the same functions and a place in `SPOT3`.
 
+## Treasure hunts
+
+`js/trove.js` lets players hide things for one another. A hunt is only positions, a way of finding each one, and a topic or a sum: `TROVE.clue()` words it for whoever is looking, at their level. Hunts travel with the greeting between linked devices (`TROVE.pack` and `TROVE.hear`), and `TROVE.sound` refuses anything that is not well formed. Nothing typed by a player is ever sent: every phrase comes from a list in that file.
+
+## The note for a grown-up
+
+`js/note.js` keeps a small tally for each week and turns it into a few plain sentences, under Journal, Settings. It stays on the device. Every topic needs an entry in `TEA`.
+
 ## Playing without the internet
 
 `sw.js` keeps the whole game on the device after the first visit, and the title page says when it is ready. Playing together still needs a connection. The lettering is in `fonts/`, under the SIL Open Font Licence.
