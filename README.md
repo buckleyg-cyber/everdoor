@@ -30,4 +30,8 @@ The story moves through the Hollow, Frostfen, Cloudreach and the Moonwood. Nine 
 
 `js/care.js` reads talk and questions aloud, offers the older story on the title page, and reloads if the graphics are lost. Saves live in `everdoor-save-1` on the device, with a second copy (`-bak`) made at each start and the previous story (`-old`) kept when a new one begins.
 
+On an iPad, use Share, then **Add to Home Screen**. Safari can clear a website's saves after about a week without a visit, and the Home Screen copy is not affected. That copy starts empty, so `js/keep.js` lets a save code be entered on the title page. A save code holds the player's chosen name, so do not post one publicly.
+
+`js/help.js` gives a worked answer in any hands-on puzzle after two misses, so nobody playing alone is ever stuck.
+
 When any file changes, raise the `?v=` number on every line in `index.html`, so that no device mixes old and new files.

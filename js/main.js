@@ -9,7 +9,7 @@ const soundSave = s => { const f = fresh(), o = {}, kind = v => Array.isArray(v)
 const readSave = k => { try { const s = JSON.parse(localStorage.getItem(k)); return s && s.v === 1 && typeof s.q === 'number' ? s : null; } catch { return null; } };
 { const s = readSave(KEY) || readSave(KEY + '-bak'); if (s) { SV = { ...fresh(), ...soundSave(s) }; hasSave = true; } } // a second copy, in case the first is damaged
 const keepCopy = k => { try { localStorage.setItem(KEY + k, JSON.stringify(SV)); } catch { } };
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(SV)); } catch { } hud(); };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(SV)); } catch { if (playing && !save.bad) { save.bad = 1; setTimeout(() => toast('This device is not letting the game save. Ask a grown-up to turn off Private Browsing, or to free some space.', 9000), 600); } } hud(); };
 
 // ---------- sound ----------
 let AC = null, noteAt = 0;
@@ -120,8 +120,9 @@ async function duel(f, mesh) {
   if (f.intro) await says(f.name, ...f.intro);
   riding = false; emote = null; const crowd = [...npcs, ...(Z.agents || []), ...(Z.critters || [])].map(n => n.m); crowd.forEach(m => m.visible = false); Z.duel = 1;
   try { return await withPanel(async () => {
-    const fy = Z.top(f.x, f.z); mesh.position.set(f.x, fy, f.z); let d = V(me.p.x - f.x, 0, me.p.z - f.z); if (d.length() < .1) d.set(0, 0, 1); d.normalize(); const big = f.big ? 7 : 5.2;
-    if (Z.id === 'cloud' || f.big) d.set(0, 0, 1); me.p.set(f.x + d.x * big, 0, f.z + d.z * big); me.p.y = Z.top(me.p.x, me.p.z); me.vy = 0; me.yaw = Math.atan2(-d.x, -d.z); mesh.rotation.y = Math.atan2(d.x, d.z);
+    const fy = Z.top(f.x, f.z); mesh.position.set(f.x, fy, f.z); let d = V(me.p.x - f.x, 0, me.p.z - f.z); if (d.length() < .1) d.set(0, 0, 1); d.normalize(); let big = f.big ? 7 : 5.2;
+    if (Z.id === 'cloud' || f.big) d.set(0, 0, 1); { const a0 = Math.atan2(d.x, d.z), fits = (a, r) => { const x = f.x + Math.sin(a) * r, z = f.z + Math.cos(a) * r; return Math.abs(Z.top(x, z) - fy) < 2 && !WAYF.wet(x, z) && !Z.solids.some(s => Math.hypot(s.x - x, s.z - z) < s.r + .4 && s.top > fy + .3); }; find: for (const r of [big, big * .75, big * .55]) for (const k of [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6]) if (fits(a0 + k * PI / 6, r)) { d.set(Math.sin(a0 + k * PI / 6), 0, Math.cos(a0 + k * PI / 6)); big = r; break find; } } // somewhere solid to stand, facing it
+    me.p.set(f.x + d.x * big, 0, f.z + d.z * big); me.p.y = Z.top(me.p.x, me.p.z); me.vy = 0; me.yaw = Math.atan2(-d.x, -d.z); mesh.rotation.y = Math.atan2(d.x, d.z);
     wp.set(me.p.x + d.z * 1.7 + d.x * .5, me.p.y, me.p.z - d.x * 1.7 + d.z * .5);
     const mid = V((me.p.x + f.x) / 2, fy + (f.big ? 2 : 1.4), (me.p.z + f.z) / 2), cd = f.big ? 15.5 : 9.6, sides = [1, -1].map(s => V(mid.x + d.z * s * cd + d.x * 3.4, mid.y + 2.3, mid.z - d.x * s * cd + d.z * 3.4));
     const blocked = c => Z.solids.filter(s => s.top > mid.y + 1 && segD(s.x, s.z, [c.x, c.z], [mid.x, mid.z]) < s.r + 1.3).length; view = { pos: blocked(sides[0]) <= blocked(sides[1]) ? sides[0] : sides[1], at: mid };
@@ -237,10 +238,10 @@ const RUN = {
   },
   async truth() {
     await talk('', 'Three stone wolves watch you with blue eyes. Their names are carved at their feet: Ash, Briar and Cinder.', ['Greet them']);
-    await withPanel(async () => {
+    const ok = await withPanel(async () => {
       const Q = [liarQ, raceQ, digitQ];
-      for (const q of Q) { let ok = false; while (!ok) { const p = panel('<h2>The stone wolves</h2><div></div>', 'wide'); ok = (await ask(p.lastChild, unseen(q))).ok; if (!ok) { panel(`<h2>The stone wolves</h2><p class="q">"Do you see why?" asks the stone. "Then here is another."</p><div class="row"><button class="btn go">Try again</button></div>`, 'wide'); await click($('panel'), 'button'); } } }
-    }); await talk('', 'Stone grinds on stone. All three wolves bow their heads, and the northern path opens between the trees.', ['Follow it']); return advance(22, 40);
+      for (const q of Q) { let ok = false; while (!ok) { const p = panel('<h2>The stone wolves</h2><div></div>', 'wide'); ok = (await ask(p.lastChild, unseen(q))).ok; if (!ok) { panel(`<h2>The stone wolves</h2><p class="q">"Do you see why?" asks the stone. "Then here is another."</p><div class="row"><button class="btn" data-v="x">Come back later</button><button class="btn go" data-v="g">Try again</button></div>`, 'wide'); if (await click($('panel'), '.btn') === 'x') return false; } } } return true;
+    }); if (!ok) return; await talk('', 'Stone grinds on stone. All three wolves bow their heads, and the northern path opens between the trees.', ['Follow it']); return advance(22, 40);
   },
   async song() { await talk('', 'Four tall stones, four notes. As you step between them they begin to ring, one after another. It is a phrase of something very old, and it is waiting for you to sing it back.', ['Listen']); if (await singBack()) { howling = 2.5; sfx.howl(); await talk('', `From every side, unseen wolves take up the tune. ${W()} throws back that handsome head and joins them.\n\nThen, up the path, something answers in the wrong key.`, ['What was that?']); return advance(23, 45); } },
   async howl() { if (await duel({ big: 1, kind: 'mixed', name: 'The Hollow Howl', hp: 12, x: Z.spots.boss.x, z: Z.spots.boss.z, coins: 35, intro: ['(It is the shape of a wolf with no wolf inside. Where its voice should be there is only wind.)', `(${W()} does not growl. ${W()} looks sorry for it.)`] }, foeAt('boss'))) { await talk('', `The shadow folds down until it is only a scrap of dark, and in the scrap lies the Third Song. You pick it up. All three begin to play together, and they fit.\n\n${W()}, full grown, leans against you. It is time to go home.`, ['Home to the Hollow']); await advance(24, 80); rebuild(); } },
@@ -299,11 +300,11 @@ async function balance() {
 async function singBack() {
   const F = [392, 494, 587, 784], C = ['#ff8fb0', '#ffd87a', '#8ff0c8', '#9fb8ff'], N = ['Root', 'Leaf', 'Wind', 'Moon'];
   return withPanel(() => new Promise(res => {
-    let r = 0, seq = [], got = 0, lock = true, live = true; const p = panel(`<h2>The singing stones</h2><p class="q" data-m></p><div class="song">${C.map((c, i) => `<button style="background:${c}" disabled><span style="font-size:18px">${N[i]}</span></button>`).join('')}</div><div class="row"><button class="btn" data-x>Leave it</button><button class="btn" data-again>Hear it again</button></div>`, 'wide'), bs = [...p.querySelectorAll('.song button')], m = p.querySelector('[data-m]');
+    let r = 0, miss = 0, seq = [], got = 0, lock = true, live = true; const p = panel(`<h2>The singing stones</h2><p class="q" data-m></p><div class="song">${C.map((c, i) => `<button style="background:${c}" disabled><span style="font-size:18px">${N[i]}</span></button>`).join('')}</div><div class="row"><button class="btn" data-x>Leave it</button><button class="btn" data-again>Hear it again</button></div>`, 'wide'), bs = [...p.querySelectorAll('.song button')], m = p.querySelector('[data-m]');
     const flash = async (i, ms = 420) => { bs[i].classList.add('lit'); tone(F[i], .7, .15); await wait(ms); bs[i].classList.remove('lit'); };
-    const play = async () => { lock = true; got = 0; m.textContent = `Phrase ${r + 1} of 3. Listen.`; bs.forEach(b => b.disabled = true); await wait(500); for (const i of seq) { if (!live) return; await flash(i); await wait(130); } bs.forEach(b => b.disabled = false); lock = false; m.textContent = 'Now sing it back.'; };
-    const next = () => { seq = Array.from({ length: (Dmin() < 1 ? 3 : 4) + r }, () => R(0, 3)); play(); };
-    bs.forEach((b, i) => b.onclick = async () => { if (lock) return; const last = seq[got] === i; if (!last) { lock = true; sfx.no(); m.textContent = 'Not quite. The stones begin again.'; await wait(900); return play(); } got++; const end = got === seq.length; if (end) lock = true; await flash(i, 180); if (end && live) { r++; if (r === 3) { live = false; return res(true); } sfx.yes(); await wait(700); next(); } });
+    const play = async () => { lock = true; got = 0; m.textContent = `Phrase ${r + 1} of 3. Listen.`; bs.forEach(b => b.disabled = true); await wait(500); for (const i of seq) { if (!live) return; await flash(i); await wait(130); } bs.forEach(b => b.disabled = false); lock = false; m.textContent = miss > 1 ? `Now sing it back: ${seq.map(i => N[i]).join(', ')}.` : 'Now sing it back.'; };
+    const next = () => { seq = Array.from({ length: (tiny('maths') ? 2 : Dmin() < 1 ? 3 : 4) + r }, () => R(0, 3)); miss = 0; play(); };
+    bs.forEach((b, i) => b.onclick = async () => { if (lock) return; const last = seq[got] === i; if (!last) { miss++; lock = true; sfx.no(); m.textContent = 'Not quite. The stones begin again.'; await wait(900); return play(); } got++; const end = got === seq.length; if (end) lock = true; await flash(i, 180); if (end && live) { r++; if (r === 3) { live = false; return res(true); } sfx.yes(); await wait(700); next(); } });
     p.querySelector('[data-again]').onclick = () => { if (!lock) play(); }; p.querySelector('[data-x]').onclick = () => { live = false; res(false); }; next();
   }));
 }
@@ -422,7 +423,7 @@ function walk(dt) {
   if (me.air > 0) { glide = (tal('feather') || (riding ? MT[mountOn()]?.fly : BACKS[SV.look?.back]?.fly)) && holdJump && me.vy < 0; me.vy = Z.swim ? Math.max(holdJump ? -2.2 : -9, me.vy - 15 * dt) : Math.max(glide ? -2.6 : Z.low ? -12 : -26, me.vy - (Z.low ? 11 : 26) * dt); if (Z.swim && holdJump && me.air > .3 && me.p.y < 13 && !busy) me.vy = Math.min(4.6, me.vy + 32 * dt); me.p.y += me.vy * dt;[f, pl] = floorAt(me.p.x, me.p.z, me.p.y - me.vy * dt); if (me.vy <= 0 && me.p.y <= f) { me.p.y = f; me.vy = 0; me.air = 0; } }
   if (me.air === 0) { if (pl ? pl.safe : f > -.3 && !Z.hh) me.safe.set(pl ? pl.x * .4 + me.p.x * .6 : me.p.x, me.p.y, pl ? pl.z * .4 + me.p.z * .6 : me.p.z); if (pl && pl.tile && SV.q === 7) stepTile(pl.tile); }
   const kill = Z.kill ?? Z.water?.kill; if (kill !== undefined && me.p.y < kill) { burst(me.p.x, me.p.y + 1.2, me.p.z, '#cfeaff', 40, 6); sfx.no(); me.p.copy(me.safe); me.p.y += .1; me.vy = 0; wp.copy(me.p); if (Z.kill) toast('The wind sets you down again.'); }
-  if (SV.q === 7 && Z.tiles && me.p.z < -12.4 && me.air === 0 && !busy) { setTiles(); (async () => { await advance(8, 40); Z.tiles.forEach(t => { t.sunk = 0; while (t.m.children.length) t.m.remove(t.m.children[0]); }); await talk('', 'You are across. Behind you every stone freezes solid, as if the lake has decided to trust you.', ['Look for the cauldron']); })(); }
+  if (SV.q === 7 && Z.tiles && me.p.z < -12.4 && me.air === 0 && !busy) { setTiles(); (async () => { await advance(8, 40); Z.tiles.forEach(t => { t.sunk = 0; while (t.m.children.length) t.m.remove(t.m.children[0]); }); await talk('', 'You are across. Behind you the stones creak, and join, and freeze into a bridge, as if the lake has decided to trust you.', ['Look for the cauldron']); })(); }
   if (winds && !busy) { Z.arches.forEach((a, i) => { if (!busy && winds && Math.abs(me.p.x - a.position.x) < 1.35 && Math.abs(me.p.z - a.position.z) < .6 && me.p.y > 3) throughArch(i); }); }
 }
 function stepTile(t) { if (t.sunk) return; if (isPrime(t.n)) { if (!t.lit) { t.lit = 1; tone(520 + t.r * 60, .3, .1); burst(t.p.x, .3, t.p.z, '#8ff0c8', 12, 3); } return; } t.sunk = 3; const [a, b] = factorPair(t.n); toast(`${t.n} = ${a} × ${b}, so it cracks.`, 4200); sfx.zap(); }

@@ -16,7 +16,15 @@ const WAYF = {
     return f;
   },
   near: [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]],
+  hop(at) { // Cloudspire is all islands, so point at the next one to jump to
+    const Q = Z.plats.filter(q => !q.on || q.on()), hold = (x, z, y) => { let b = null, e = 1e9; for (const q of Q) { const d = Math.max(0, Math.hypot(q.x - x, q.z - z) - q.r) + (y === undefined ? 0 : Math.abs(q.top - y) * .3) + q.r * .001; if (d < e) { e = d; b = q; } } return b; };
+    const a = me.air > .15 && Q.includes(WAYF.last) ? WAYF.last : WAYF.last = hold(me.p.x, me.p.z, me.p.y), b = hold(at.x, at.z); if (!a || !b || a === b) return at; const far = new Map([[b, 0]]), next = new Map, left = new Set(Q);
+    while (left.size) { let c = null; for (const q of left) if (far.has(q) && (!c || far.get(q) < far.get(c))) c = q; if (!c || c === a) break; left.delete(c); for (const q of left) { const d = Math.hypot(q.x - c.x, q.z - c.z), gap = Math.max(0, d - q.r - c.r); if (gap > 4.4 || c.top - q.top > 1.9) continue; const v = far.get(c) + d + gap * 4; if (v < (far.get(q) ?? 1e9)) { far.set(q, v); next.set(q, c); } } }
+    let n = next.get(a); if (!n) return at; while (n !== b && Math.hypot(n.x - me.p.x, n.z - me.p.z) < 1.2) n = next.get(n); return n === b && Math.hypot(at.x - me.p.x, at.z - me.p.z) < 5 ? at : { x: n.x, z: n.z };
+  },
   way(at) { // where to head for first
+    if (Z.tiles && SV.q < 8 && at.z < -12 && me.p.z > 12.6) at = { x: 0, z: 13.8 }; // to the stepping stones, not into the lake
+    if (Z.id === 'cloud') return WAYF.hop(at);
     if (Z.info.room || Z.bounds || Z.isl || Z.swim || Z.race?.on) return at; const N = WAYF.grid(), x = me.p.x, z = me.p.z; if (Math.hypot(at.x - x, at.z - z) < 4 || WAYF.clear(x, z, at.x, at.z)) return at;
     const f = WAYF.field(at.x, at.z), { n, w } = N, s = WAYF.st; let i = Math.round(x / s) + n, j = Math.round(z / s) + n, best = 1e9, c = -1;
     for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { const q = (j + b) * w + i + a, v = (f[q] ?? 1e9) + Math.hypot(a, b) * 6; if (v < best) { best = v; c = q; } } if (best > 9e8) return at;
