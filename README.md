@@ -34,4 +34,8 @@ On an iPad, use Share, then **Add to Home Screen**. Safari can clear a website's
 
 `js/help.js` gives a worked answer in any hands-on puzzle after two misses, so nobody playing alone is ever stuck.
 
-When any file changes, raise the `?v=` number on every line in `index.html`, so that no device mixes old and new files.
+## Playing without the internet
+
+`sw.js` keeps the whole game on the device after the first visit, and the title page says when it is ready. Playing together still needs a connection. The lettering is in `fonts/`, under the SIL Open Font Licence.
+
+**When any file changes, raise the `?v=` number on every line in `index.html`, and `V` at the top of `sw.js` to match.** Devices will not see the change otherwise. A new version is fetched as a complete set in the background, and appears on the title page, or the next time the game is opened.

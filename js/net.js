@@ -13,7 +13,7 @@ const NET = {
   id: n => `everdoor-${NET.code}-${n}`,
   // ---------- linking ----------
   open(slot) {
-    if (typeof Peer === 'undefined') { NET.state = 'failed'; return; } clearTimeout(NET.retry); const gen = ++NET.gen; if (NET.peer) try { NET.peer.destroy(); } catch { } NET.slot = slot; NET.state = 'linking'; const p = NET.peer = new Peer(NET.id(slot), { debug: 0, ...(window.NETCFG || {}) }), mine = () => gen === NET.gen;
+    if (typeof Peer === 'undefined') { NET.state = 'failed'; return; } clearTimeout(NET.retry); if (navigator.onLine === false) { NET.slot = slot; NET.state = 'failed'; NET.again(slot); return; } const gen = ++NET.gen; if (NET.peer) try { NET.peer.destroy(); } catch { } NET.slot = slot; NET.state = 'linking'; const p = NET.peer = new Peer(NET.id(slot), { debug: 0, ...(window.NETCFG || {}) }), mine = () => gen === NET.gen;
     p.on('open', () => { if (!mine()) return; NET.state = 'on'; NET.dialT = 0; NET.dial(); NET.chips(); });
     p.on('connection', c => mine() && NET.adopt(c));
     p.on('disconnected', () => { if (!mine() || p.destroyed) return; setTimeout(() => { if (mine() && !p.destroyed && p.disconnected) try { p.reconnect(); } catch { NET.again(slot); } }, 2500); });
