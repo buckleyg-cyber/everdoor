@@ -40,6 +40,27 @@ On an iPad, use Share, then **Add to Home Screen**. Safari can clear a website's
 
 `js/magic.js` holds a corner of Sunspire where the working out is the spell itself. `LIGHT`, `WEIGH` and `WORDS_` each make a new puzzle for a level (-1 to 3), draw it, build it in the world, and `cast` it truthfully: a mirror set wrongly sends the light where that mirror would really send it. Two perfect castings in a row raise the level, two hard ones lower it. To add another, give it the same functions and a place in `SPOT3`.
 
+## A spell in every land
+
+`js/spells.js` gives each of the other twelve lands a stone circle and a spell of its own. `LANDSPELL[land]` has the same functions as the Court's spells, and one more: `ok`, which returns nothing when the spell works, and otherwise says what truly happened.
+
+| Land | Spell | What it teaches |
+| --- | --- | --- |
+| The Hollow | Growing | Adding, then fractions |
+| Frostfen | Frost | Mirror and turning symmetry |
+| Cloudreach | Wind | Coordinates, up to combining two moves |
+| The Moonwood | Echoes | Sequences |
+| Saltmere | Tides | Multiplying, then speed and time |
+| Emberpeak | Fire | Adding, then ratio |
+| Inkwell | Ink | Vocabulary |
+| Tickwick | Cogs | Multiplying, then factors and multiples |
+| Fernwild | Life | Food chains |
+| Shellhaven | Song | Note lengths and beats |
+| Marigold | Stars | The order of operations |
+| Sugarfold | Icing | Halves and quarters, then percentages |
+
+`CIRCLE` holds where each one stands. Casting all fifteen wins a prize for your back, `runes`. None of them needs another player.
+
 ## Treasure hunts
 
 `js/trove.js` lets players hide things for one another. A hunt is only positions, a way of finding each one, and a topic or a sum: `TROVE.clue()` words it for whoever is looking, at their level. Hunts travel with the greeting between linked devices (`TROVE.pack` and `TROVE.hear`), and `TROVE.sound` refuses anything that is not well formed. The only thing typed by a player that is ever sent is a clue written in the maker's own words (`ownWords`: at most 160 letters, always shown as plain text), and only to devices with the same family code.
