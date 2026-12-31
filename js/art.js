@@ -9,7 +9,9 @@ const G = {
   ring: new T.TorusGeometry(.5, .07, 8, 28), half: new T.SphereGeometry(.5, 20, 10, 0, PI * 2, 0, PI * .52), hex: new T.CylinderGeometry(.5, .42, 1, 8),
 };
 const P = (g, color, x = 0, y = 0, z = 0, sx = 1, sy = sx, sz = sx, rx = 0, ry = 0, rz = 0) => ({ g: typeof g === 'string' ? G[g] : g, color, m: new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), new T.Vector3(sx, sy, sz)) });
+let FUSE = null; // set by alive() in hide.js while a creature is being built
 function merge(parts, mat = flat, shadow = true) {
+  if (FUSE) return fuse(parts, mat, shadow);
   if (mat === flat) { const lv = [], rest = []; for (const p of parts) (isLeaf(p) ? lv : rest).push(p); if (lv.length) { const l = waveTo(merge(lv, leafMat, shadow)); if (!rest.length) return l; const m = merge(rest, mat, shadow); m.add(l); return m; } }
   const geos = parts.map(p => [p.g.index ? p.g.toNonIndexed() : p.g.clone(), new T.Color(p.color), p]);
   const n = geos.reduce((s, [g]) => s + g.attributes.position.count, 0);

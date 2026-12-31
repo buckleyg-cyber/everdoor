@@ -177,7 +177,7 @@ function beastHead(F, kind, c, d, b, m, lo, o = {}) {
 // ---------- the whole figure ----------
 const BODY = { hip: .93, neck: 1.53, sh: [.172, 1.445], arm: [[.172, 1.445], [.225, 1.19], [.262, .945]], leg: .092 };
 const BN = { spine: 0, head: 1, cape: 2, up: [3, 4], fo: [5, 6], ha: [7, 8], th: [9, 10], sh: [11, 12], ft: [13, 14], tail: 15 };
-function makeHero(look, o = {}) {
+function makeHero(look, o = {}) { look ||= DEFAULT_LOOK;
   const c = k => LOOK[k][look[k]] || LOOK[k][0], skin = o.animal === 'badger' ? '#3a353b' : o.fur || c('skin'), out = o.outfit || c('outfit'), hc = c('hairColour'), clothes = o.clothes ?? look.clothes, lo = !!o.outfit || !!o.animal, A = o.animal, furry = A && !['robot', 'fish', 'alien'].includes(A), sk = furry ? 'fur' : A === 'robot' ? 'metal' : 'skin';
   const HS = o.kid ? .6 : A ? .6 : lo ? .5 : .535, HY = BODY.neck + .035 + HS * .5, dark = shade(out, .5), root = grp(), F = new Flesh(lo ? .66 : 1), bone = (p, x, y, z) => { const q = new T.Bone(); q.position.set(x, y, z); p.add(q); return q; };
   const b = grp(), spine = bone(root, 0, BODY.hip, 0), Y = y => y - BODY.hip, head = bone(spine, 0, Y(BODY.neck), 0), cape = bone(spine, 0, Y(1.47), -.03), tail = bone(spine, 0, Y(.98), -.1); root.add(b);

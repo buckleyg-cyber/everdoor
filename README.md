@@ -20,7 +20,7 @@ Up to eight devices can share a code. Everybody keeps their own story, level and
 
 The story moves through the Hollow, Frostfen, Cloudreach and the Moonwood. Nine more doors are open from the start: Saltmere, Emberpeak, Inkwell, Tickwick, Fernwild, Shellhaven, Sunspire, Marigold Moon and Sugarfold, each with a story of its own. Sixteen Wayfarer tales travel between them.
 
-`js/body.js` builds people, animal villagers and wolves: one jointed mesh each. Poses elsewhere turn the hips, shoulders and head, and `settle()` works out knees and elbows. `js/land.js` draws the surfaces of the world (grass, wood grain, roof tiles, leaves, water, clouds). Every picture is drawn in code when the page opens, so there is nothing extra to download. If a device is slow, the game lowers the sharpness first, then redraws shadows every other frame.
+`js/body.js` builds people, animal villagers and wolves: one jointed mesh each. Poses elsewhere turn the hips, shoulders and head, and `settle()` works out knees and elbows. `js/land.js` draws the surfaces of the world (grass, wood grain, roof tiles, leaves, water, clouds). Every picture is drawn in code when the page opens, so there is nothing extra to download. `js/hide.js` does the same for creatures: their shapes are lists of balls and tubes, which it melts into one skin and covers with fur, scales or wool. Wrap a model in `alive('fur', () => ...)` to use it. Settings has a Graphics choice for each device. If a device is slow, the game lowers the sharpness first, then redraws shadows every other frame.
 
 `js/ease.js` helps players to find their way: the arrow leads round water and buildings, and the Map page has quick travel to any land already visited.
 
