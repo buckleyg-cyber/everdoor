@@ -7,7 +7,7 @@ A storybook adventure for strong readers of about 11, with hands-on puzzles in m
 1. On one device, open Journal, Together and choose **Make a code**.
 2. On each of the others, open Journal, Together, type the same code and choose **Join**. This only has to be done once.
 
-Up to eight devices can share a code. Everybody keeps their own story, level and petals. Players can only send ready-made phrases, and only people with the code can join. Do not put a family code in this repository.
+Up to eight devices can share a code. Everybody keeps their own story, level and petals. Players talk in ready-made phrases, and can write their own clues for treasure hunts. Only people with the code can join. Do not put a family code in this repository.
 
 ## How it works
 
@@ -42,7 +42,7 @@ On an iPad, use Share, then **Add to Home Screen**. Safari can clear a website's
 
 ## Treasure hunts
 
-`js/trove.js` lets players hide things for one another. A hunt is only positions, a way of finding each one, and a topic or a sum: `TROVE.clue()` words it for whoever is looking, at their level. Hunts travel with the greeting between linked devices (`TROVE.pack` and `TROVE.hear`), and `TROVE.sound` refuses anything that is not well formed. Nothing typed by a player is ever sent: every phrase comes from a list in that file.
+`js/trove.js` lets players hide things for one another. A hunt is only positions, a way of finding each one, and a topic or a sum: `TROVE.clue()` words it for whoever is looking, at their level. Hunts travel with the greeting between linked devices (`TROVE.pack` and `TROVE.hear`), and `TROVE.sound` refuses anything that is not well formed. The only thing typed by a player that is ever sent is a clue written in the maker's own words (`ownWords`: at most 160 letters, always shown as plain text), and only to devices with the same family code.
 
 ## The note for a grown-up
 
