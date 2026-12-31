@@ -59,7 +59,7 @@ On an iPad, use Share, then **Add to Home Screen**. Safari can clear a website's
 | Marigold | Stars | The order of operations |
 | Sugarfold | Icing | Halves and quarters, then percentages |
 
-`CIRCLE` holds where each one stands. Casting all fifteen wins a prize for your back, `runes`. None of them needs another player.
+`CIRCLE` holds where each one stands. `EATS` makes the food chains, and `ALSO` lists other things that are true, so that a right answer is never marked wrong. The Spell book, in the Story part of the journal, lists all fifteen. Casting all fifteen wins a prize for your back, `runes`. None of them needs another player.
 
 ## Treasure hunts
 

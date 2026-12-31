@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link href="style.css?v=21" rel="stylesheet">
+<link href="style.css?v=22" rel="stylesheet">
 </head>
 <body>
 <canvas id="view" aria-label="Game world"></canvas>
@@ -37,46 +37,55 @@
 <section id="panel" hidden></section>
 <section id="title"><div><h1>The Everdoor</h1><p id="load">Opening the book…</p><div id="titleBtns"></div></div></section>
 <div id="fade"></div>
+<script>
+// If the game cannot open, say so, rather than leaving somebody at "Opening the book". Written plainly, so that even an old browser can read it.
+(function () {
+  function tell(t) { var b = document.getElementById('titleBtns'), l = document.getElementById('load'); if (l && b && !b.children.length) { l.hidden = false; l.textContent = t; } }
+  if (!Object.hasOwn) Object.hasOwn = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
+  try { new Function('var a; a ??= 1; a ||= 2; return a?.b'); } catch (e) { window.TOO_OLD = 1; tell('This device needs newer software to play. On an iPad, open Settings, then General, then Software Update. The game needs version 14 or later.'); }
+  addEventListener('error', function (e) { if (window.TOO_OLD || (e.target !== window && e.target.tagName !== 'SCRIPT')) return; tell('The book is stuck. Close the game and open it again. If it happens twice, check the internet and try once more.'); }, true);
+})();
+</script>
 <script src="vendor/three.min.js"></script>
-<script src="js/questions.js?v=21"></script>
-<script src="js/story.js?v=21"></script>
-<script src="js/art.js?v=21"></script>
-<script src="js/body.js?v=21"></script>
-<script src="js/land.js?v=21"></script>
-<script src="js/zones.js?v=21"></script>
-<script src="js/life.js?v=21"></script>
-<script src="js/main.js?v=21"></script>
-<script src="js/fresh.js?v=21"></script>
-<script src="js/wide.js?v=21"></script>
-<script src="js/folk.js?v=21"></script>
-<script src="js/guide.js?v=21"></script>
-<script src="js/realms.js?v=21"></script>
-<script src="js/tasks.js?v=21"></script>
-<script src="js/beasts.js?v=21"></script>
+<script src="js/questions.js?v=22"></script>
+<script src="js/story.js?v=22"></script>
+<script src="js/art.js?v=22"></script>
+<script src="js/body.js?v=22"></script>
+<script src="js/land.js?v=22"></script>
+<script src="js/zones.js?v=22"></script>
+<script src="js/life.js?v=22"></script>
+<script src="js/main.js?v=22"></script>
+<script src="js/fresh.js?v=22"></script>
+<script src="js/wide.js?v=22"></script>
+<script src="js/folk.js?v=22"></script>
+<script src="js/guide.js?v=22"></script>
+<script src="js/realms.js?v=22"></script>
+<script src="js/tasks.js?v=22"></script>
+<script src="js/beasts.js?v=22"></script>
 <script src="vendor/peerjs.min.js"></script>
-<script src="js/net.js?v=21"></script>
-<script src="js/care.js?v=21"></script>
-<script src="js/play.js?v=21"></script>
-<script src="js/world.js?v=21"></script>
-<script src="js/lands.js?v=21"></script>
-<script src="js/tales.js?v=21"></script>
-<script src="js/far.js?v=21"></script>
-<script src="js/sagas.js?v=21"></script>
-<script src="js/ease.js?v=21"></script>
-<script src="js/goods.js?v=21"></script>
-<script src="js/hide.js?v=21"></script>
-<script src="js/den.js?v=21"></script>
-<script src="js/market.js?v=21"></script>
-<script src="js/range.js?v=21"></script>
-<script src="js/mem.js?v=21"></script>
-<script src="js/vault.js?v=21"></script>
-<script src="js/help.js?v=21"></script>
-<script src="js/magic.js?v=21"></script>
-<script src="js/spells.js?v=21"></script>
-<script src="js/trove.js?v=21"></script>
-<script src="js/note.js?v=21"></script>
-<script src="js/keep.js?v=21"></script>
-<script src="js/away.js?v=21"></script>
+<script src="js/net.js?v=22"></script>
+<script src="js/care.js?v=22"></script>
+<script src="js/play.js?v=22"></script>
+<script src="js/world.js?v=22"></script>
+<script src="js/lands.js?v=22"></script>
+<script src="js/tales.js?v=22"></script>
+<script src="js/far.js?v=22"></script>
+<script src="js/sagas.js?v=22"></script>
+<script src="js/ease.js?v=22"></script>
+<script src="js/goods.js?v=22"></script>
+<script src="js/hide.js?v=22"></script>
+<script src="js/den.js?v=22"></script>
+<script src="js/market.js?v=22"></script>
+<script src="js/range.js?v=22"></script>
+<script src="js/mem.js?v=22"></script>
+<script src="js/vault.js?v=22"></script>
+<script src="js/help.js?v=22"></script>
+<script src="js/magic.js?v=22"></script>
+<script src="js/spells.js?v=22"></script>
+<script src="js/trove.js?v=22"></script>
+<script src="js/note.js?v=22"></script>
+<script src="js/keep.js?v=22"></script>
+<script src="js/away.js?v=22"></script>
 <script>
 // wait a moment for the lettering, so that the signs in the world are painted with it
 Promise.race([Promise.all(['700 20px Almendra', '500 20px Alegreya', '700 17px "Alegreya Sans"', '800 17px "Alegreya Sans"'].map(f => document.fonts?.load(f))).catch(() => 0), new Promise(r => setTimeout(r, 1500))]).then(() => start());
