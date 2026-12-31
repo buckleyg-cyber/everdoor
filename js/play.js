@@ -126,6 +126,6 @@ Object.assign(HAND, {
 });
 const handTopics = k => Object.keys(HAND).filter(t => LESSONS[t][0] === k); let lastHand = [];
 const handQ = (t, l) => unseen(() => { for (let i = 0; i < 60; i++) { const q = pick(HAND[t])(l); if (q) return q; } return HAND[t][0](l); });
-function anyHand(kind, l) { const T_ = handTopics(kind).filter(t => !lastHand.includes(t)), t = pick(T_); lastHand.push(t); if (lastHand.length > 9) lastHand.shift(); return handQ(t, clamp(l + MEM.off(t), 0, 5)); }
+function anyHand(kind, l) { const A_ = handTopics(kind), old = lastHand.filter(t => A_.includes(t)).slice(-Math.floor(A_.length * .6)), t = pick(A_.filter(t => !old.includes(t))); lastHand.push(t); if (lastHand.length > 9) lastHand.shift(); return handQ(t, clamp(l + MEM.off(t), 0, 5)); }
 // practising one topic from the journal
 async function drill(k) { let n = 0, of = 0; await withPanel(async () => { while (true) { const p = panel(`<div class="top"><h2>${esc(k)}</h2><b>${n} of ${of} right</b></div><div></div><div class="row"><button class="btn" data-out>Back to the journal</button></div>`, 'wide'), q = PZ.q = topicQ(k), out = new Promise(r => p.querySelector('[data-out]').onclick = () => r(null)), r = await Promise.race([ask(p.children[1], q, {}), out]); PLAY.now = null; if (!r) return; adapt(q.kind || LESSONS[k][0], r.ok && !r.tried); of++; if (r.ok) { n++; if (n <= 10) SV.coins += 1; } save(); } }); $('hud').hidden = true; }

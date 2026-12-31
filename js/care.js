@@ -4,14 +4,14 @@ const HEAR = {
   tidy: s => s.replace(/_{2,}|…{2,}/g, ' blank ').replace(/(\d)\s*[−-]\s*(?=\d)/g, '$1 minus ').replace(/−/g, ' minus ').replace(/×/g, ' times ').replace(/÷/g, ' divided by ').replace(/²/g, ' squared').replace(/³/g, ' cubed').replace(/°/g, ' degrees').replace(/(\d)\s*:\s*(?=\d)/g, '$1 to ').replace(/(\d)\/(?=\d)/g, '$1 over ').replace(/=/g, ' equals ').replace(/♥/g, '').replace(/\s+/g, ' ').trim(),
   text(b) { const box = b.closest('#say') || b.parentElement; const l = box.id === 'say' ? [...box.querySelectorAll('h3,p')] : [...box.querySelectorAll('.q,.howto,.opts .btn,.why')]; return HEAR.tidy(l.map(e => e.innerText.trim().replace(/([^.?!,:;])$/, '$1.')).join(' ')); },
   stop() { if (HEAR.can && HEAR.from) { HEAR.from = null; speechSynthesis.cancel(); } },
-  go(b) {
-    if (HEAR.from === b) return HEAR.stop(); speechSynthesis.cancel(); HEAR.from = b; const u = new SpeechSynthesisUtterance(HEAR.text(b)), v = speechSynthesis.getVoices();
+  go(b, words) {
+    if (HEAR.from === b) return HEAR.stop(); speechSynthesis.cancel(); HEAR.from = b; const u = new SpeechSynthesisUtterance(words ? HEAR.tidy(words) : HEAR.text(b)), v = speechSynthesis.getVoices();
     u.lang = 'en-GB'; const g = v.find(x => x.lang.replace('_', '-') === 'en-GB' && x.localService) || v.find(x => /^en/.test(x.lang)); if (g) u.voice = g; u.rate = .92; u.onend = () => { if (HEAR.from === b) HEAR.from = null; }; speechSynthesis.speak(u);
   },
   btn: () => HEAR.can ? '<button class="hear" data-hear aria-label="Read this aloud"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm12.500-.5v7a4 4 0 0 0 0-7zM15.500 3.200v2.100a7 7 0 0 1 0 13.400v2.100a9 9 0 0 0 0-17.600z"/></svg></button>' : ''
 };
 // any other tap moves the story on, so the voice stops
-document.addEventListener('click', e => { const b = e.target.closest?.('[data-hear]'); if (b) { e.stopPropagation(); HEAR.go(b); } else if (e.target.closest?.('button')) HEAR.stop(); }, true);
+document.addEventListener('click', e => { const b = e.target.closest?.('[data-hear]'); if (b) { e.stopPropagation(); HEAR.go(b, b.words?.()); } else if (e.target.closest?.('button')) HEAR.stop(); }, true);
 addEventListener('pagehide', () => HEAR.stop());
 
 { const t0 = titleScreen; titleScreen = () => {
