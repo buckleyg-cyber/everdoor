@@ -71,6 +71,16 @@ To add a wild place, add a line to `WILD.sites` on clear ground about 8 paces ac
 
 `js/myst.js` is a long mystery for one reader, in seven chapters and sixteen scenes, with three endings. (That file gives the whole story away.) `MBEAT` lists the scenes, with what each one needs first, and three hints each. `MCLUE` is what goes into the casebook, and `MPAIR` is the clues that mean more together. Nobody in the story ever tells a lie. It uses only the lands that are open from the start, and if it needs a spell that has not been learned, the game leads the way to it.
 
+## Book Two and the story map
+
+`js/two.js`. Spoilers below.
+
+- **Book Two: The Reader Before You** begins when Book One ends (`SV.q` reaches 27). The Full Stop has come to finish nine stories that nobody is telling. In each of the nine other lands, a former opponent (now a friend) remembers part of who was there first, and has kept a drawing with one word on the back. Put in order, the nine words make a sentence. There are three endings.
+- A land counts as soon as its own story is finished, so children who have already played them start with a head start. If a land's story is not finished, the arrow leads through that first. Nothing here needs a second player.
+- State is in `SV.two`: `at` (0 to 6), `l` (each land, 0 to 3), `n` (dots popped in each land), `on` (is the arrow following it?), `end`, `first` and `who` (what the child wrote). Always read it through `TWO.data()`, which repairs a damaged save.
+- The arrow follows one thing at a time. `TWO.follow()` stops the mystery, the tales and the vault; each of them stops Book Two in the same way.
+- **The story map** is the first page of the journal (`TWO.map()`). Chapters come from `TBOOK1` and `TBOOK2`. Finished ones can be tapped for a recap; later titles stay hidden.
+
 ## Treasure hunts
 
 `js/trove.js` lets players hide things for one another. A hunt is only positions, a way of finding each one, and a topic or a sum: `TROVE.clue()` words it for whoever is looking, at their level. Hunts travel with the greeting between linked devices (`TROVE.pack` and `TROVE.hear`), and `TROVE.sound` refuses anything that is not well formed. The only thing typed by a player that is ever sent is a clue written in the maker's own words (`ownWords`: at most 160 letters, always shown as plain text), and only to devices with the same family code.
