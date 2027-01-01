@@ -96,6 +96,13 @@ To add a wild place, add a line to `WILD.sites` on clear ground about 8 paces ac
 - **Camera and scrapbook** (`js/snap.js`). Up to 40 pictures, kept in this browser in IndexedDB (`everdoor-pictures`) and sent nowhere. They are not part of the saved code, so they do not move to another device. "Save a copy" uses the share sheet.
 - **The wolf** (`js/pup.js`). Tap the wolf to stroke it, give it a treat, or teach it tricks. Friendship opens the tricks one at a time.
 
+## Light and sky (v28)
+
+- **Light** (`js/glow.js`). Colour is graded inside every material (`CustomToneMapping`), so there is no extra pass over the screen. `GLOW.make()` gathers everything that shines in a land and draws all the halos as one mesh. The nearest six also light the ground and the people near them (`uLampP`, `uLampC`). Halos are faint at noon and full at night.
+- **Sky** (`js/sky.js`). One shader draws clouds, sun, moon, sunset and the river of stars. It is painted last, so only the sky that can be seen costs anything. Every daytime land, the Hollow included, now has the eight-minute day in `LIFE.light`, and the sun rises in the east and sets in the west (`SKY.tick`).
+- **Far places** (`FARLAND` in `js/sky.js`) stand on the rim of hills, out of reach. Add one as `[parts, x, z, size, turn, lift, lamps]`.
+- **Slower devices.** If the game runs slowly, the lamplight and the finer clouds go first (`GLOW.low`), then sharpness, then some of the shadow updates. The fastest picture setting in Journal, Settings leaves them off from the start.
+
 ## Treasure hunts
 
 `js/trove.js` lets players hide things for one another. A hunt is only positions, a way of finding each one, and a topic or a sum: `TROVE.clue()` words it for whoever is looking, at their level. Hunts travel with the greeting between linked devices (`TROVE.pack` and `TROVE.hear`), and `TROVE.sound` refuses anything that is not well formed. The only thing typed by a player that is ever sent is a clue written in the maker's own words (`ownWords`: at most 160 letters, always shown as plain text), and only to devices with the same family code.

@@ -3,9 +3,9 @@ const seeded = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
 const wob = (x, z) => Math.sin(x * .13 + 1.7) * Math.cos(z * .11) + Math.sin(x * .31 + z * .23) * .4;
 const sstep = (a, b, v) => { v = Math.max(0, Math.min(1, (v - a) / (b - a))); return v * v * (3 - 2 * v); };
 const ZINFO = {
-  hollow: { name: 'The Hollow', sky: ['#3f9ec4', '#bfe8dc', '#ffeec9'], fog: ['#cdeadb', 60, 185], sun: ['#fff0cf', 2.5], hemi: ['#d9f2ff', '#7fa05a', 1.7], start: [0, 34], face: PI, mote: '#fff3a8', scale: [0, 2, 4, 7, 9] },
-  frost: { name: 'Frostfen', sky: ['#4c7fc0', '#b9d9f0', '#ffe0dc'], fog: ['#d3e4f2', 50, 170], sun: ['#fff2ea', 2.2], hemi: ['#e2f0ff', '#9db4d8', 1.8], start: [0, 43], face: PI, mote: '#ffffff', snow: 1, scale: [0, 3, 5, 7, 10] },
-  cloud: { name: 'Cloudreach', sky: ['#5a78cc', '#f3b3c0', '#ffe2b0'], fog: ['#f6cdc4', 60, 190], sun: ['#ffe6c4', 2.6], hemi: ['#ffeaf0', '#c79bb8', 1.8], start: [0, 5], face: PI, mote: '#fff0f4', scale: [0, 2, 5, 7, 9] },
+  hollow: { name: 'The Hollow', sky: ['#3f9ec4', '#bfe8dc', '#ffeec9'], fog: ['#cdeadb', 60, 185], sun: ['#fff0cf', 2.5], hemi: ['#d9f2ff', '#7fa05a', 1.7], start: [0, 34], face: PI, mote: '#fff3a8', scale: [0, 2, 4, 7, 9], day: 1 },
+  frost: { name: 'Frostfen', sky: ['#4c7fc0', '#b9d9f0', '#ffe0dc'], fog: ['#d3e4f2', 50, 170], sun: ['#fff2ea', 2.2], hemi: ['#e2f0ff', '#9db4d8', 1.8], start: [0, 43], face: PI, mote: '#ffffff', snow: 1, scale: [0, 3, 5, 7, 10], day: 1 },
+  cloud: { name: 'Cloudreach', sky: ['#5a78cc', '#f3b3c0', '#ffe2b0'], fog: ['#f6cdc4', 60, 190], sun: ['#ffe6c4', 2.6], hemi: ['#ffeaf0', '#c79bb8', 1.8], start: [0, 5], face: PI, mote: '#fff0f4', scale: [0, 2, 5, 7, 9], day: 1 },
   moon: { name: 'The Moonwood', sky: ['#1a1f52', '#3d4a94', '#7a78b8'], fog: ['#3a4384', 28, 125], sun: ['#c4d4ff', 1.9], hemi: ['#a9b8ff', '#4a4a86', 1.7], start: [0, 44], face: PI, mote: '#a8ffe6', stars: 1, scale: [0, 2, 3, 7, 8] },
 };
 let lastTint = null;
@@ -131,13 +131,13 @@ function buildZone(id) {
   if (id !== 'hollow') { const d = makeDoor('#7d5238', '#fff4c8'), y = Z.hh ? Z.hh(S.exit.x, S.exit.z) : Z.h(S.exit.x, S.exit.z); d.position.set(S.exit.x, y, S.exit.z); d.rotation.y = S.exit.rot || PI; d.userData.leaf.rotation.y = 0; const l = sprite(Z.info.room ? 'Outside' : 'Home to the Hollow', { h: .7 }); l.position.y = 4.9; d.add(l); Z.g.add(d); S.exit.door = d; if (!Z.info.room) Z.solids.push({ x: S.exit.x, z: S.exit.z + .3, r: .9, top: y + 4 }); }
   if (!Z.petals.length) scatter(60, (x, z) => { if (Math.hypot(x, z) < Z.R - 8 && !Z.solids.some(s => Math.hypot(s.x - x, s.z - z) < s.r + 1)) Z.petals.push([x, Z.h(x, z) + .8, z]); });
   Z.top = (x, z) => Z.hh ? Z.hh(x, z) : Math.max(Z.h(x, z), ...Z.plats.filter(p => Math.hypot(p.x - x, p.z - z) < p.r).map(p => p.top));
-  Z.g.add(mergeChunks(deco, flat), mergeChunks(glow, glowMat, false, 80));
+  farLand(Z, deco, glow); Z.g.add(mergeChunks(deco, flat), (() => { const g = mergeChunks(glow, glowMat, false, 80); for (const m of g.children) m.userData.many = 1; return g; })()); Z.shine = glow;
   if (Z.water) { const w = new T.Mesh(new T.CircleGeometry(Z.water.r, 40).rotateX(-PI / 2), waterMat(Z.water.c)); waveTo(w); w.position.set(Z.water.x, Z.water.y, Z.water.z); Z.g.add(w); }
   // sky
   const sg = new T.SphereGeometry(230, 32, 20), sp = sg.attributes.position, sc = new Float32Array(sp.count * 3), [c0, c1, c2] = Z.info.sky.map(c => new T.Color(c)), k = new T.Color();
   for (let i = 0; i < sp.count; i++) { const y = sp.getY(i) / 230; y > .28 ? k.lerpColors(c1, c0, Math.min(1, (y - .28) / .5)) : k.lerpColors(c2, c1, Math.max(0, (y + .05) / .33)); sc.set([k.r, k.g, k.b], i * 3); }
-  sg.setAttribute('color', new T.BufferAttribute(sc, 3)); Z.sky = waveTo(new T.Mesh(sg, skyMat(Z.info))); Z.sky.renderOrder = -2; Z.sky.frustumCulled = false; Z.g.add(Z.sky);
-  if (Z.info.stars) { const p = []; for (let i = 0; i < 500; i++) { const a = rnd() * 6.28, y = .12 + rnd() * .88, r = Math.sqrt(1 - y * y); p.push(Math.cos(a) * r * 210, y * 210, Math.sin(a) * r * 210); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); Z.sky.add(new T.Points(g, new T.PointsMaterial({ color: '#fff', size: 1.6, sizeAttenuation: false, fog: false })), (() => { const m = new T.Mesh(new T.SphereGeometry(15, 28, 20), new T.MeshBasicMaterial({ color: '#fdf6dc', fog: false })); m.position.set(-40, 92, -180); return m; })()); }
+  sg.setAttribute('color', new T.BufferAttribute(sc, 3)); Z.sky = waveTo(new T.Mesh(sg, skyMat(Z.info))); Z.sky.renderOrder = .5; Z.sky.frustumCulled = false; Z.g.add(Z.sky);
+  if (Z.info.stars) { const p = []; for (let i = 0; i < 500; i++) { const a = rnd() * 6.28, y = .12 + rnd() * .88, r = Math.sqrt(1 - y * y); p.push(Math.cos(a) * r * 210, y * 210, Math.sin(a) * r * 210); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); Z.sky.add(new T.Points(g, new T.PointsMaterial({ color: '#fff', size: 1.6, sizeAttenuation: false, fog: false }))); }
   // drifting motes or snow
   const mp = []; for (let i = 0; i < 260; i++) mp.push((Math.random() - .5) * 50, Math.random() * 16, (Math.random() - .5) * 50); const mg = new T.BufferGeometry(); mg.setAttribute('position', new T.Float32BufferAttribute(mp, 3));
   Z.motes = new T.Points(mg, new T.PointsMaterial({ color: Z.info.mote, size: Z.info.snow ? .22 : .2, map: dotTex, depthWrite: false, transparent: true, opacity: .9 })); Z.motes.frustumCulled = false; Z.g.add(Z.motes);

@@ -61,13 +61,3 @@ function waterMat(col, o = {}) {
   m.customProgramCacheKey = () => 'water' + hot; return m;
 }
 const waveTo = m => { m.onBeforeRender = () => { windT.value = performance.now() / 1000 % 3600; }; return m; };
-// clouds drift across an ordinary daytime sky
-function skyMat(info) {
-  const m = new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide, fog: false, depthWrite: false }); if (info.stars || info.room || info.name === 'Shellhaven') return m;
-  m.onBeforeCompile = s => { s.uniforms.uLand = uLand; s.uniforms.uWind = windT; s.vertexShader = 'varying vec3 vW;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = position;');
-    s.fragmentShader = 'uniform sampler2D uLand; uniform float uWind; varying vec3 vW;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-      vec3 dr = normalize(vW); vec2 cp = dr.xz / (abs(dr.y) + .16); float t = uWind * .0016;
-      float n1 = texture2D(uLand, cp * .085 + t).b, n2 = texture2D(uLand, cp * .21 - t * .6 + .3).b, n3 = texture2D(uLand, cp * .55 + t * .4).b, cl = n1 * .58 + n2 * .29 + n3 * .13;
-      float k = smoothstep(.5, .68, cl) * smoothstep(.03, .24, dr.y); vec3 lit = mix(vec3(.80, .85, .93), vec3(1.), smoothstep(.52, .72, cl + (n2 - n3) * .16)); diffuseColor.rgb = mix(diffuseColor.rgb, lit * mix(vec3(1.), diffuse, .85), k * .8);`); };
-  m.customProgramCacheKey = () => 'sky'; return m;
-}

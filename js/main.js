@@ -20,8 +20,8 @@ const sfx = { get: () => { tone(880, .15); tone(1320, .25, .1, 'triangle', .07);
 
 // ---------- renderer ----------
 const canvas = $('view'), rd = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-let dpr = Math.min(devicePixelRatio || 1, 1.75); rd.setPixelRatio(dpr); rd.shadowMap.enabled = true; rd.shadowMap.type = T.PCFSoftShadowMap;
-const scene = new T.Scene(), cam = new T.PerspectiveCamera(55, 1, .1, 500), hemi = new T.HemisphereLight(), sun = new T.DirectionalLight(); scene.add(hemi, sun, sun.target, cam);
+let dpr = Math.min(devicePixelRatio || 1, 1.75); rd.setPixelRatio(dpr); rd.shadowMap.enabled = true; rd.shadowMap.type = T.PCFSoftShadowMap; richer(rd);
+const scene = new T.Scene(), cam = new T.PerspectiveCamera(55, 1, .1, 500), hemi = new T.HemisphereLight(), sun = new T.DirectionalLight(); scene.add(hemi, sun, sun.target, cam); scene.onBeforeRender = (r, s, c) => GLOW.aim(c); scene.onAfterRender = () => lampP.fill(0);
 sun.castShadow = true; sun.shadow.mapSize.set(1536, 1536); Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 90 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .04;
 let fovKick = 0, split = false; // true while a side panel shares the screen
 function resize() { const w = innerWidth, h = innerHeight; rd.setSize(w, h, false); cam.aspect = w / h; cam.fov = (w < h ? 66 : 55) + fovKick; if (split) w > h ? cam.setViewOffset(w, h, Math.min(w * .25, 290), 0, w, h) : cam.setViewOffset(w, h, 0, h * .27, w, h); else cam.clearViewOffset(); cam.updateProjectionMatrix(); }
@@ -35,7 +35,7 @@ const blob = new T.Mesh(new T.CircleGeometry(.5, 20).rotateX(-PI / 2), new T.Mes
 // particles
 const PN = 260, pg = new T.BufferGeometry(), pp = new Float32Array(PN * 3).fill(-999), pc = new Float32Array(PN * 3), pv = Array.from({ length: PN }, () => ({ v: V(0, 0, 0), t: 0 })); let pi = 0;
 pg.setAttribute('position', new T.BufferAttribute(pp, 3)); pg.setAttribute('color', new T.BufferAttribute(pc, 3)); const parts = new T.Points(pg, new T.PointsMaterial({ size: .36, map: dotTex, vertexColors: true, transparent: true, depthWrite: false })); parts.frustumCulled = false; scene.add(parts);
-function burst(x, y, z, col, n = 18, s = 4) { const c = new T.Color(col); for (let i = 0; i < n; i++) { const k = pi = (pi + 1) % PN; pp.set([x, y, z], k * 3); pc.set([c.r, c.g, c.b], k * 3); pv[k].t = .5 + Math.random() * .6; pv[k].v.set(Math.random() - .5, Math.random() * .8, Math.random() - .5).multiplyScalar(s * 1.6); } pg.attributes.color.needsUpdate = true; }
+function burst(x, y, z, col, n = 18, s = 4) { if (n > 11) GLOW.flash(x, y, z, col, Math.min(1.6, n / 24)); const c = new T.Color(col); for (let i = 0; i < n; i++) { const k = pi = (pi + 1) % PN; pp.set([x, y, z], k * 3); pc.set([c.r, c.g, c.b], k * 3); pv[k].t = .5 + Math.random() * .6; pv[k].v.set(Math.random() - .5, Math.random() * .8, Math.random() - .5).multiplyScalar(s * 1.6); } pg.attributes.color.needsUpdate = true; }
 
 // ---------- interface helpers ----------
 let toastT; function toast(m, ms = 2600) { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms); }
@@ -357,10 +357,10 @@ function refresh() { // rebuild everything that depends on story progress
 }
 function enter(id, from) {
   if (Z) { scene.remove(Z.g); bin(Z.g); }
-  npcs = []; foeObjs = []; items = []; puzzle = null; $('banner').hidden = true; Z = buildZone(id); if (Z.gate) Z.gate = [SV.q >= 15, SV.q >= 16, SV.q >= 17]; scene.add(Z.g); SV.zone = ZINFO[id].parent || id; riding = false; emote = null; sense = null; const i = Z.info;
+  npcs = []; foeObjs = []; items = []; puzzle = null; $('banner').hidden = true; Z = buildZone(id); if (Z.gate) Z.gate = [SV.q >= 15, SV.q >= 16, SV.q >= 17]; scene.add(Z.g); SV.zone = ZINFO[id].parent || id; riding = false; emote = null; sense = null; const i = SKY.mood(Z.info);
   if (SV.q === 5 && id === 'frost') SV.q = 6; if (SV.q === 11 && id === 'cloud') SV.q = 12; if (SV.q === 18 && id === 'moon') SV.q = 19;
   const dusk = id === 'hollow' && SV.q >= 24 && SV.q < 27; scene.fog = new T.Fog(dusk ? '#7f7bb0' : i.fog[0], i.fog[1], i.fog[2]); Z.sky.material.color.set(dusk ? '#8c7cc0' : '#ffffff'); hemi.color.set(i.hemi[0]); hemi.groundColor.set(i.hemi[1]); hemi.intensity = i.hemi[2] * (dusk ? .8 : 1); sun.color.set(dusk ? '#c9b8ff' : i.sun[0]); sun.intensity = i.sun[1] * (dusk ? .65 : 1);
-  Z.dusk = dusk; const back = from && Z.spots['in_' + from], [x, z] = back ? [back.x, back.z] : i.start; me.p.set(x, Z.top(x, z), z); me.safe.copy(me.p); me.yaw = back ? back.face : i.face; me.vy = 0; camYaw = me.yaw + PI; camPitch = .3; wp.set(x + 1.5, me.p.y, z + 1); setTiles(); refresh(); save();
+  Z.dusk = dusk; const back = from && Z.spots['in_' + from], [x, z] = back ? [back.x, back.z] : i.start; me.p.set(x, Z.top(x, z), z); me.safe.copy(me.p); me.yaw = back ? back.face : i.face; me.vy = 0; camYaw = me.yaw + PI; camPitch = .3; wp.set(x + 1.5, me.p.y, z + 1); setTiles(); refresh(); GLOW.make(Z); save();
 }
 async function travel(id, from) { busy++; release(); try { await fadeTo(() => enter(id, from)); } finally { busy--; } if (playing) { toast(ZINFO[id].name); sfx.get(); } }
 
@@ -489,13 +489,13 @@ function camClear() { // with something close behind, rise and look down, rather
 // how much to draw. It belongs to the device, not to the player, so it is kept outside the save
 const GFX = {
   set: +(() => { try { return localStorage.getItem('everdoor-gfx'); } catch { return 0; } })() || 0, avg: 1 / 60, fps: () => Math.max(1, Math.round(1 / GFX.avg)),
-  use() { dpr = GFX.set === 1 ? 1 : Math.min(devicePixelRatio || 1, GFX.set === 2 ? 2 : 1.75); thrift = false; slow = 0; frames = 0; rd.shadowMap.autoUpdate = true; rd.shadowMap.needsUpdate = true; sun.castShadow = GFX.set !== 1; rd.setPixelRatio(dpr); resize(); },
+  use() { dpr = GFX.set === 1 ? 1 : Math.min(devicePixelRatio || 1, GFX.set === 2 ? 2 : 1.75); thrift = false; GLOW.low = GFX.set === 1; slow = 0; frames = 0; rd.shadowMap.autoUpdate = true; rd.shadowMap.needsUpdate = true; sun.castShadow = GFX.set !== 1; rd.setPixelRatio(dpr); resize(); },
   next() { GFX.set = (GFX.set + 1) % 3; try { localStorage.setItem('everdoor-gfx', GFX.set); } catch { /* private browsing */ } GFX.use(); },
 };
 if (GFX.set) GFX.use();
 function frame(ms) {
   requestAnimationFrame(frame); const raw = (ms - last) / 1000, dt = Math.min(.045, raw); last = ms; clock += dt; if (!Z || !hero) return;
-  if (raw < .5) GFX.avg += (raw - GFX.avg) * .04; if (playing && raw < .5 && ++frames > 90 && !thrift && !GFX.set) { slow += raw > .03 ? 1 : -1; slow = Math.max(0, slow); if (slow > 60) { if (dpr > 1) { dpr = Math.max(1, dpr - .35); rd.setPixelRatio(dpr); resize(); } else { thrift = true; rd.shadowMap.autoUpdate = false; } slow = 0; } }
+  if (raw < .5) GFX.avg += (raw - GFX.avg) * .04; if (playing && raw < .5 && ++frames > 90 && !thrift && !GFX.set) { slow += raw > .03 ? 1 : -1; slow = Math.max(0, slow); if (slow > 60) { if (!GLOW.low) GLOW.low = true; else if (dpr > 1) { dpr = Math.max(1, dpr - .35); rd.setPixelRatio(dpr); resize(); } else { thrift = true; rd.shadowMap.autoUpdate = false; } slow = 0; } }
   if (thrift) rd.shadowMap.needsUpdate = ++frames % 2 === 0; // an older iPad redraws the shadows every other frame
   for (const f of Z.tick) f(clock, dt); if (playing) walk(dt); casting -= dt; howling -= dt;
   hero.visible = playing; hero.position.copy(me.p); hero.rotation.y = me.yaw; animHero(hero, dt, riding ? 0 : me.sp, !riding && me.air > .06, casting > 0); extras(dt);
@@ -511,7 +511,7 @@ function frame(ms) {
   if (!playing && !view) { const a = Math.sin(clock * .07) * .35 + .1; cpos.set(Math.sin(a) * 37, 7.5, Math.cos(a) * 37); cat.set(0, 9.5, 0); cam.position.copy(cpos); cam.lookAt(cat); }
   else if (view) { const k = Math.min(1, dt * (view.fast ? 7 : 4)); cam.position.lerp(view.pos, k); cat.lerp(view.at, k); cam.lookAt(cat); }
   else { camHold -= dt; if (me.sp > 2 && camHold < 0) { const t = me.yaw + PI; let d = Math.abs(((t - camYaw) % (PI * 2) + PI * 3) % (PI * 2) - PI); if (d < 2.3) camYaw = turn(camYaw, t, Math.min(1, dt * 1.1)); } const cd = camClear(), cp = Math.cos(camPitch + camLift), to = V(me.p.x, me.p.y + (riding ? 2.4 : 1.7), me.p.z); let want = V(to.x + Math.sin(camYaw) * cp * cd, to.y + Math.sin(camPitch + camLift) * cd, to.z + Math.cos(camYaw) * cp * cd); if (Z.id === 'hollow') { const r = Math.hypot(want.x, want.z); if (r < 7) { want.x *= 7 / r; want.z *= 7 / r; } } want.y = Math.max(want.y, Z.h(want.x, want.z) + .7); const k = Math.min(1, dt * 11); cam.position.lerp(want, k); cat.lerp(to, Math.min(1, dt * 15)); cam.lookAt(cat); }
-  const mc = playing ? me.p : V(0, 0, 20); sun.position.set(mc.x + 16, mc.y + 38, mc.z + 20); sun.target.position.copy(mc); Z.sky.position.copy(cam.position); Z.motes.position.set(cam.position.x, playing ? me.p.y - 2 : 0, cam.position.z);
+  const mc = playing ? me.p : V(0, 0, 20); SKY.tick(); GLOW.tick(dt); sun.position.copy(mc).add(SKY.lamp); sun.target.position.copy(mc); Z.sky.position.copy(cam.position); Z.motes.position.set(cam.position.x, playing ? me.p.y - 2 : 0, cam.position.z);
   const mp = Z.motes.geometry.attributes.position; for (let i = 0; i < mp.count; i++) { let y = mp.getY(i) + (Z.info.snow ? -1.7 : .25) * dt; if (y < 0) y = 16; if (y > 16) y = 0; mp.setXYZ(i, mp.getX(i) + Math.sin(clock + i) * dt * .4, y, mp.getZ(i)); } mp.needsUpdate = true;
   // safety net: never leave the controls locked with nothing on the screen
   if (busy < 0) busy = 0; stuckT = playing && busy && $('panel').hidden && $('say').hidden && !$('help') && !$('fade').classList.contains('on') ? stuckT + dt : 0; if (stuckT > 10) { busy = 0; stuckT = 0; $('hud').hidden = false; }
