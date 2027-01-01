@@ -79,6 +79,10 @@ To add a wild place, add a line to `WILD.sites` on clear ground about 8 paces ac
 
 `js/note.js` keeps a small tally for each week and turns it into a few plain sentences, under Journal, Settings. It stays on the device. Every topic needs an entry in `TEA`.
 
+## Controls
+
+`js/hands.js` holds the touch handling. Safari sends no `click` for a second finger while the first is still down, so the round buttons use `touchstart` (`GRIP.quick`), and any other button pressed with two fingers on the glass is clicked by the game. `AUTO` is tap to walk: it picks what is under the finger from `choices()`, and follows `WAYF.way` to it. `SHADE` is the shape that shows through a wall when it hides the player. Test any change here with two fingers, not with a mouse.
+
 ## Playing without the internet
 
 `sw.js` keeps the whole game on the device after the first visit, and the title page says when it is ready. Playing together still needs a connection. The lettering is in `fonts/`, under the SIL Open Font Licence.

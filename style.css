@@ -81,6 +81,11 @@ label{font-weight:700}
 #run{right:128px;bottom:22px}#cast{right:112px;bottom:102px}#wolfBtn{right:30px;bottom:136px}#ride{right:204px;bottom:22px}#emote{right:12px;top:70px;width:48px;height:48px}#emote svg{width:28px;height:28px}
 @media(max-width:720px){#emote{top:122px}#ride{right:128px;bottom:100px}#cast{right:112px;bottom:178px}}@media(max-width:720px){#cast{right:30px;bottom:212px}#act{bottom:292px}}
 @media(max-height:460px){.pad2{width:58px;height:58px}#run{right:114px;bottom:12px}#cast{right:112px;bottom:78px}#wolfBtn{bottom:104px}#ride{right:182px;bottom:12px}#emote{top:66px}}
+/* hands: pressed buttons, bigger buttons, and the other way round for a left-handed player */
+.pad2.down,#jump:active{background:var(--line);transform:scale(.93)}#act.down{transform:translateY(3px);box-shadow:0 1px 0 #b83a5c}
+@media(min-width:720px) and (min-height:700px){.big :is(#run,#cast,#ride,#wolfBtn,#jump,#act){zoom:1.24}}
+.lefty #stickZone{left:auto;right:0}.lefty #stick{left:auto;right:34px}.lefty :is(#jump,#act,#wolfBtn){right:auto;left:30px}.lefty #run{right:auto;left:128px}.lefty #cast{right:auto;left:112px}.lefty #ride{right:auto;left:204px}
+@media(max-width:720px){.lefty #ride{left:128px}.lefty #cast{left:30px}}@media(max-height:460px){.lefty #stick{right:26px}.lefty #run{left:114px}.lefty #cast{left:112px}.lefty #ride{left:182px}}
 /* explanations, tasks and tips */
 #goal{pointer-events:auto!important;cursor:pointer}#goal .ask{flex:none;width:24px;height:24px;border-radius:50%;background:var(--sun);color:#17333a;display:grid;place-items:center;font-size:16px;line-height:1}
 .how{justify-self:start;align-self:flex-start;color:var(--sun);font-weight:700;text-decoration:underline;text-underline-offset:4px;cursor:pointer;padding:8px 0;min-height:40px}.how:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
