@@ -81,6 +81,14 @@ To add a wild place, add a line to `WILD.sites` on clear ground about 8 paces ac
 - The arrow follows one thing at a time. `TWO.follow()` stops the mystery, the tales and the vault; each of them stops Book Two in the same way.
 - **The story map** is the first page of the journal (`TWO.map()`). Chapters come from `TBOOK1` and `TBOOK2`. Finished ones can be tapped for a recap; later titles stay hidden.
 
+## The storyteller (v26)
+
+- **Lines as you walk.** A line or two of the story appears at the bottom of the screen during each step, in both books and in the nine lands (`YARN` in `js/tell.js`). They never stop you from moving, they wait while a panel is open, and each is shown once.
+- **Eight extra scenes in Book One** (`SCENE` in `js/tell.js`). The arrow leads to each one first, but none of them blocks the story. Any that were passed by can be played later from the story map. Choices are kept in `SV.tell` and come back at the end, and in the written chapters.
+- **Five kinds of visit in Book Two** (`way` in `TLAND`, `js/two.js`): pop the dots, pop them in order of time, gather the lost words, put the song back in order, catch the runaway, or win an argument. The Full Stop also turns up between drawings with a story of its own.
+- **Whole chapters to read** (`PROSE` in `js/book.js`), from the story map, with the reader's name, wolf and choices in them. Read aloud works on them.
+- **How much story?** On the story map. Short leaves out every line that begins with `+`. It starts as short for the easiest word level and long for the rest.
+
 ## Treasure hunts
 
 `js/trove.js` lets players hide things for one another. A hunt is only positions, a way of finding each one, and a topic or a sum: `TROVE.clue()` words it for whoever is looking, at their level. Hunts travel with the greeting between linked devices (`TROVE.pack` and `TROVE.hear`), and `TROVE.sound` refuses anything that is not well formed. The only thing typed by a player that is ever sent is a clue written in the maker's own words (`ownWords`: at most 160 letters, always shown as plain text), and only to devices with the same family code.
