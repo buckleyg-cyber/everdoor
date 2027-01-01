@@ -62,8 +62,9 @@ const LIGHT = {
     const f = LIGHT.fly(P_), bs = []; tone(520, .5, .1, 'sine', 0, 900);
     for (let i = 0; i < f.L.length - 1; i++) { const a = f.L[i], b = f.L[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]), m = new T.Mesh(tubeG, new T.MeshBasicMaterial({ color: '#fff2b0', transparent: true, opacity: .8, blending: T.AdditiveBlending, depthWrite: false, fog: false })); m.rotation.set(0, -Math.atan2(b[1] - a[1], b[0] - a[0]), PI / 2, 'YXZ'); P_.g.add(m); bs.push(m); await sweep(230, k => { m.scale.set(.13, Math.max(.01, l * k), .13); m.position.set(a[0] + (b[0] - a[0]) * k / 2, 1.75, a[1] + (b[1] - a[1]) * k / 2); }); tone(620 + i * 140, .2, .08, 'sine'); }
     const e = f.L[f.L.length - 1], w = P_.g.localToWorld(V(e[0], 1.75, e[1])); if (f.bad < 0) { P_.gem.material.emissiveIntensity = 1.5; burst(w.x, w.y, w.z, '#8ffff0', 60, 6); await wait(700); return ''; }
-    burst(w.x, w.y, w.z, '#ffe8a8', 16, 3); await wait(900); bs.forEach(m => { P_.g.remove(m); m.material.dispose(); }); const n = P_.M.length > 1 ? `Mirror ${f.bad + 1}` : 'The glass'; return `${n} turned the light by ${2 * P_.v[f.bad]}°, twice the angle you set. That is ${f.off > 0 ? 'too far' : 'not far enough'}.`;
+    burst(w.x, w.y, w.z, '#ffe8a8', 16, 3); await wait(900); bs.forEach(m => { P_.g.remove(m); m.material.dispose(); }); return LIGHT.ok(P_);
   },
+  ok(P_) { const f = LIGHT.fly(P_), n = P_.M.length > 1 ? `Mirror ${f.bad + 1}` : 'The glass'; return f.bad < 0 ? '' : `${n} turned the light by ${2 * P_.v[f.bad]}°, twice the angle you set. That is ${f.off > 0 ? 'too far' : 'not far enough'}.`; },
 };
 // ---------- weight: how heavy, times how far out ----------
 const WEIGH = {
@@ -100,7 +101,9 @@ const WEIGH = {
   },
   async cast(P_) {
     const a = WEIGH.side(P_.L), b = WEIGH.mine(P_), to = clamp((a - b) / Math.max(a, b) * .5, -.24, .24) + Math.sign(a - b) * .05, z0 = P_.arm.rotation.z; tone(150, .7, .2, 'triangle', 0, 110); await sweep(1000, k => { P_.arm.rotation.z = z0 + (to - z0) * k + Math.sin(k * 14) * .09 * (1 - k); });
-    if (a === b) { const w = P_.g.localToWorld(V(0, 2.8, 0)); burst(w.x, w.y, w.z, '#ffd873', 60, 6); await wait(500); return ''; } await wait(500); const [p, q] = P_.t < 0 ? [a / 3, b / 3] : [a, b]; return `${P_.was ? `Your side pulls with ${q}, and the ${a > b ? 'other side sinks' : 'other side goes up'}.` : `The other side ${P_.t < 0 ? 'holds' : 'pulls with'} ${p}. Your side ${P_.t < 0 ? 'holds' : 'pulls with'} ${q}.`} You need ${a > b ? 'more' : 'less'}.`;
+    if (a === b) { const w = P_.g.localToWorld(V(0, 2.8, 0)); burst(w.x, w.y, w.z, '#ffd873', 60, 6); await wait(500); return ''; } await wait(500); return WEIGH.ok(P_);
+  },
+  ok(P_) { const a = WEIGH.side(P_.L), b = WEIGH.mine(P_); if (a === b) return ''; const [p, q] = P_.t < 0 ? [a / 3, b / 3] : [a, b]; return `${P_.was ? `Your side pulls with ${q}, and the ${a > b ? 'other side sinks' : 'other side goes up'}.` : `The other side ${P_.t < 0 ? 'holds' : 'pulls with'} ${p}. Your side ${P_.t < 0 ? 'holds' : 'pulls with'} ${q}.`} You need ${a > b ? 'more' : 'less'}.`;
   },
 };
 // ---------- words: planks made of roots ----------
@@ -119,7 +122,10 @@ const WORDS_ = {
   async cast(P_) {
     const s = P_.got.join(''), ok = s === P_.w.w, z = 1.38 - P_.n * 1.38, q = grp(0, 6, z, merge([P('box', '#a5714a', 0, 0, 0, 3.4, .22, 1.24), P('box', '#e8b84a', -1.62, .03, 0, .12, .24, 1.26), P('box', '#e8b84a', 1.62, .03, 0, .12, .24, 1.26)])), l = sprite(s, { h: .72 }); l.position.y = .75; q.add(l); P_.g.add(q); await sweep(420, k => { q.position.y = 6 - 5.1 * k * k; }); tone(180, .25, .22, 'triangle', 0, 120);
     if (ok) { const w = P_.g.localToWorld(V(0, 1.3, z)); burst(w.x, w.y, w.z, '#c8b8ff', 50, 5); await wait(600); return ''; }
-    const real = MWORDS.flat().find(w => w.w === s); await sweep(700, k => { q.position.y = .9 - 4 * k * k; q.rotation.z = Math.sin(k * 23) * .3 * k; }); P_.g.remove(q); bin(q); P_.tell = 1; if (real) return `"${s}" is a real word, but it means: ${real.m}. The bridge needs something else.`; const g_ = P_.got.map(p => MEANS[p]).filter(Boolean); return g_.length > 1 ? `"${s}" would mean something like "${g_.join(' + ')}". The plank did not hold.` : `"${s}" is not a word that the bridge knows.`;
+    await sweep(700, k => { q.position.y = .9 - 4 * k * k; q.rotation.z = Math.sin(k * 23) * .3 * k; }); P_.g.remove(q); bin(q); return WORDS_.ok(P_);
+  },
+  ok(P_) {
+    const s = P_.got.join(''), real = MWORDS.flat().find(w => w.w === s); if (s === P_.w.w) return ''; P_.tell = 1; if (real) return `"${s}" is a real word, but it means: ${real.m}. The bridge needs something else.`; const g_ = P_.got.map(p => MEANS[p]).filter(Boolean); return g_.length > 1 ? `"${s}" would mean something like "${g_.join(' + ')}". The plank did not hold.` : `"${s}" is not a word that the bridge knows.`;
   },
 };
 const SPELL3 = { light: LIGHT, weigh: WEIGH, words: WORDS_ }, SPOT3 = { light: [-8.4, -2], weigh: [8.4, -2], words: [0, -9.6] }, CRAFT = { ...SPELL3 }; // spells.js adds one for every other land
@@ -152,15 +158,18 @@ const MAGIC = {
             const p = panel(`<div class="top"><h2>${S.title}</h2>${N > 1 ? `<b>${r + 1} of ${N}</b>` : ''}</div><p class="q">${esc(S.ask(P_))}</p>${t < 2 && !msg && !shown ? `<p class="howto">${esc(S.rule)}</p>` : ''}<div data-live>${S.body(P_)}</div>${shown ? `<div class="why"><b>Here is how it goes.</b>${MAGIC.how(S, P_)}</div>` : msg ? `<div class="why bad"><b>Not yet.</b>${esc(msg)}</div>` : ''}<div class="row">${o.foe ? '' : '<button class="btn" data-v="out">Leave it for now</button>'}<button class="btn go" data-v="cast">${shown ? 'Cast it' : 'Cast the spell'}</button></div>${shown ? '' : `<button class="showme" data-v="how">${bad > 1 ? 'Show me how to work it out' : 'Not sure? Show me how'}</button>`}${HEAR.btn()}`, 'spell'); const h = p.querySelector('.hear'); if (h) h.words = () => `${S.ask(P_)} ${k === 'light' && t >= 0 ? P_.M.map((m, i) => `Mirror ${i + 1}: ${LIGHT.clue(m)}`).join(' ') : ''} ${shown ? S.steps(P_).join(' ') : msg}`; if (msg || shown) p.querySelector('.why').scrollIntoView({ block: 'nearest' });
             const live = p.querySelector('[data-live]'), wire = () => live.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { S.touch(P_, b.dataset.m); tone(420, .05, .06); const f = b.dataset.m, at_ = p.scrollTop; live.innerHTML = S.body(P_); wire(); p.scrollTop = at_; live.querySelector(`[data-m="${CSS.escape(f)}"]:not([disabled])`)?.focus({ preventScroll: true }); }); wire(); PLAY.magic = { S, P_ };
             const a = await click(p, '[data-v]'); if (a === 'out') { left = true; break; } if (a === 'how') { shown = true; gave++; msg = ''; S.solve(P_); continue; } const gap = S.blank(P_); if (gap) { msg = gap; continue; }
-            p.inert = true; casting = .5; try { msg = await S.cast(P_); } finally { p.inert = false; } if (Z !== z0) { left = true; break; } if (!msg) { won = true; sfx.yes(); const clean = !bad && !shown, tp = P_.tp || S.topic, l = SV.log[tp] ||= [0, 0]; l[1]++; if (clean) l[0]++; adapt(S.kind, clean); MEM.note({ topic: tp, kind: S.kind }, { ok: !shown, tried: bad }); if (!shown) bump('right', { topic: tp, kind: S.kind }); save(); } else { bad++; miss++; sfx.no(); }
+            p.inert = true; casting = .5; try { msg = await S.cast(P_); } finally { p.inert = false; } if (Z !== z0) { left = true; break; } if (!msg) { won = true; sfx.yes(); MAGIC.won(S, P_, shown, bad); } else { bad++; miss++; sfx.no(); }
           }
         }
         if (!left && k === 'words') { $('panel').hidden = true; await sweep(1300, i => { me.p.set(at.x, at.y + 1.02, at.z + 3.4 - i * 6.6); me.yaw = PI; me.sp = 5; }); me.sp = 0; }
       } finally { PLAY.magic = null; MAGIC.up = false; view = null; MAGIC.clear(); idle.visible = true; me.p.copy(px); me.vy = 0; me.sp = 0; }
     }, true);
-    if (left) return null; const stars = gave ? 1 : miss ? miss < 3 ? 2 : 1 : 3; d.n++; d.best = Math.max(d.best, stars); d.run = stars === 3 ? Math.max(1, d.run + 1) : stars === 1 ? Math.min(-1, d.run - 1) : 0; let moved = 0; if (d.run >= 2 && MAGIC.tier(k) < 3) { d.up = clamp((d.up | 0) + 1, -1, 2); d.run = 0; moved = 1; } if (d.run <= -2 && MAGIC.tier(k) > -1) { d.up = clamp((d.up | 0) - 1, -1, 2); d.run = 0; moved = -1; }
+    if (left) return null; const stars = gave ? 1 : miss ? miss < 3 ? 2 : 1 : 3, moved = MAGIC.rate(k, stars);
     if (o.foe) { save(); return stars; } const pay = 6 + stars * 4 + (d.n === 1 ? 10 : 0); SV.coins += pay; save(); sfx.win(); MAGIC.again = await talk(S.title, `${['', 'It works! You kept going, and that is how magic is learned.', 'It works! Only a wobble or two on the way.', 'Perfect. Not one wrong step.'][stars]} ${'★'.repeat(stars)}${'☆'.repeat(3 - stars)} You receive ${pay} petals.${moved > 0 ? ' The next one will be a little harder.' : moved < 0 ? ' The next one will be a little gentler.' : ''}`, ['Good', 'Cast it again']) === 1; await gain(8 + stars * 6); if (SPELL3[k] && d.n === 1 && MAGIC.done() === 3 && !D_.boss) await says('Sefu the Lens-Grinder', 'That is all three! Come and speak to me. There is something that I must ask of you.'); return stars;
   },
+  won(S, P_, shown, bad) { const clean = !bad && !shown, tp = P_.tp || S.topic, l = SV.log[tp] ||= [0, 0]; l[1]++; if (clean) l[0]++; adapt(S.kind, clean); MEM.note({ topic: tp, kind: S.kind }, { ok: !shown, tried: bad }); if (!shown) bump('right', { topic: tp, kind: S.kind }); save(); },
+  // keeps the best stars, and makes the next one harder or gentler. Returns 1, -1 or 0
+  rate(k, stars) { const D_ = MAGIC.data(), d = Object.assign(D_[k] ||= {}, { n: 0, best: 0, up: 0, run: 0, ...D_[k] }); d.n++; d.best = Math.max(d.best, stars); d.run = stars === 3 ? Math.max(1, d.run + 1) : stars === 1 ? Math.min(-1, d.run - 1) : 0; if (d.run >= 2 && MAGIC.tier(k) < 3) { d.up = clamp((d.up | 0) + 1, -1, 2); d.run = 0; return 1; } if (d.run <= -2 && MAGIC.tier(k) > -1) { d.up = clamp((d.up | 0) - 1, -1, 2); d.run = 0; return -1; } return 0; },
   clear() { const g = MAGIC.rig; MAGIC.rig = null; if (!g) return; g.parent?.remove(g); g.traverse(m => { if (m.geometry && ![...Object.values(G), ballG, tubeG].includes(m.geometry)) m.geometry.dispose(); if (m.userData.own) m.material.dispose(); if (m.isSprite) { m.material.map?.dispose(); m.material.dispose(); } }); },
   // ---------- the last one, which takes all three ----------
   async shadow() {

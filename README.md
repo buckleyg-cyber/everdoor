@@ -61,6 +61,16 @@ On an iPad, use Share, then **Add to Home Screen**. Safari can clear a website's
 
 `CIRCLE` holds where each one stands. `EATS` makes the food chains, and `ALSO` lists other things that are true, so that a right answer is never marked wrong. The Spell book, in the Story part of the journal, lists all fifteen. Casting all fifteen wins a prize for your back, `runes`. None of them needs another player.
 
+## Spells out in the world
+
+`js/wild.js` lets a spell that has been cast once be used anywhere. `WILD.sites` lists fourteen wild places, and `WKIND` says what each kind is, which spells would truly work on it, and what each of them does to it. A wrong spell costs nothing. What is opened stays open (`SV.wild`). Each place hides a violet lantern with one line of a poem on it. `CARRY` lets the Cast button throw a carried spell, just for fun.
+
+To add a wild place, add a line to `WILD.sites` on clear ground about 8 paces across, and raise `PLACES` in `js/tales.js`.
+
+## The Fourteenth Page
+
+`js/myst.js` is a long mystery for one reader, in seven chapters and sixteen scenes, with three endings. (That file gives the whole story away.) `MBEAT` lists the scenes, with what each one needs first, and three hints each. `MCLUE` is what goes into the casebook, and `MPAIR` is the clues that mean more together. Nobody in the story ever tells a lie. It uses only the lands that are open from the start, and if it needs a spell that has not been learned, the game leads the way to it.
+
 ## Treasure hunts
 
 `js/trove.js` lets players hide things for one another. A hunt is only positions, a way of finding each one, and a topic or a sum: `TROVE.clue()` words it for whoever is looking, at their level. Hunts travel with the greeting between linked devices (`TROVE.pack` and `TROVE.hear`), and `TROVE.sound` refuses anything that is not well formed. The only thing typed by a player that is ever sent is a clue written in the maker's own words (`ownWords`: at most 160 letters, always shown as plain text), and only to devices with the same family code.

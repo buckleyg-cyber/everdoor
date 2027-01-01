@@ -34,7 +34,7 @@ function buildZone(id) {
     Z.water = { y: -.55, c: '#58c4cf', r: 8.4, x: -29, z: 22 };
     // the Everdoor
     const tr = [P(new T.CylinderGeometry(4.2, 6.2, 16, 14), '#7d5238', 0, 8, 0), P(new T.CylinderGeometry(2.6, 4.2, 9, 12), '#875a3e', .6, 20, 0, 1, 1, 1, 0, 0, -.1)];
-    for (let i = 0; i < 9; i++) { const a = i / 9 * PI * 2 + .35; if ([-.85, 0, .85].some(d => Math.abs(a - PI / 2 - d) < .33)) continue; tr.push(P('cone', '#6f4831', Math.cos(a) * 6.6, .5, Math.sin(a) * 6.6, 3, 8, 2.2, 0, -a, 0), P('cone', '#6f4831', Math.cos(a) * 8, .1, Math.sin(a) * 8, 1.4, 6, 1.6, Math.sin(a) * 1.35, 0, -Math.cos(a) * 1.35)); }
+    for (let i = 0; i < 9; i++) { const a = i / 9 * PI * 2 + .35; if ([-.85, 0, .85, PI].some(d => Math.abs(a - PI / 2 - d) < .33)) continue; tr.push(P('cone', '#6f4831', Math.cos(a) * 6.6, .5, Math.sin(a) * 6.6, 3, 8, 2.2, 0, -a, 0), P('cone', '#6f4831', Math.cos(a) * 8, .1, Math.sin(a) * 8, 1.4, 6, 1.6, Math.sin(a) * 1.35, 0, -Math.cos(a) * 1.35)); }
     const leaf = ['#4e9f5c', '#63b566', '#7cc873', '#3f8a55'];
     for (let i = 0; i < 22; i++) { const a = i * 2.4, d = i < 6 ? 4 : 8 + (i % 4) * 1.4; tr.push(P('ico', leaf[i % 4], Math.cos(a) * d, 21 + (i % 5) * 2.4 + (i < 6 ? 6 : 0), Math.sin(a) * d, 9 + i % 3, 6.5, 9 + i % 3)); }
     for (let i = 0; i < 5; i++) { const a = i * 1.25 + .3; tr.push(P('tap', '#7d5238', Math.cos(a) * 5, 17, Math.sin(a) * 5, 1.6, 10, 1.6, Math.sin(a) * .9, 0, -Math.cos(a) * .9)); }
