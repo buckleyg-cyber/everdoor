@@ -89,6 +89,13 @@ To add a wild place, add a line to `WILD.sites` on clear ground about 8 paces ac
 - **Whole chapters to read** (`PROSE` in `js/book.js`), from the story map, with the reader's name, wolf and choices in them. Read aloud works on them.
 - **How much story?** On the story map. Short leaves out every line that begins with `+`. It starts as short for the easiest word level and long for the rest.
 
+## Cases, hide and seek, the camera and the wolf (v27)
+
+- **The Night Watch** (`js/night.js`, missions in `js/watch.js`). Sable stands by a blue lantern in the Hollow and gives three short cases a day and a long one each week. `MISS` and `BIGM` hold the cases; each step names one of the eight kinds in `KIND` (track, tail, sneak, code, rescue, find, photo, chase). Codes are in `CIPH` and follow the learning level. Stars lead to ranks in `NRANK`. Nobody can lose: being seen only sends you back a few steps. Every case can be done alone.
+- **Hide and seek** (`js/seek.js`). From the sign in the Hollow, or Journal, Tasks. Alone, look for five friends or hide from the fox. With others, one counts and the rest hide as barrels, toadstools and so on. Messages begin with `h` in `NET.hear`.
+- **Camera and scrapbook** (`js/snap.js`). Up to 40 pictures, kept in this browser in IndexedDB (`everdoor-pictures`) and sent nowhere. They are not part of the saved code, so they do not move to another device. "Save a copy" uses the share sheet.
+- **The wolf** (`js/pup.js`). Tap the wolf to stroke it, give it a treat, or teach it tricks. Friendship opens the tricks one at a time.
+
 ## Treasure hunts
 
 `js/trove.js` lets players hide things for one another. A hunt is only positions, a way of finding each one, and a topic or a sum: `TROVE.clue()` words it for whoever is looking, at their level. Hunts travel with the greeting between linked devices (`TROVE.pack` and `TROVE.hear`), and `TROVE.sound` refuses anything that is not well formed. The only thing typed by a player that is ever sent is a clue written in the maker's own words (`ownWords`: at most 160 letters, always shown as plain text), and only to devices with the same family code.
