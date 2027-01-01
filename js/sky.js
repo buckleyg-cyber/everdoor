@@ -1,27 +1,31 @@
 // The sky: clouds in layers, a sun that rises in the east and sets in the west, a moon, stars, and far-off places to wonder about.
-const SKYU = { uSun: { value: new T.Vector3(.4, .5, .6) }, uMoon: { value: new T.Vector3(-.2, .45, -.87).normalize() }, uG: { value: 0 }, uN: { value: 0 }, uS: { value: 1 }, uM: { value: 0 }, uCl: { value: 1 }, uFine: { value: 1 } };
+const SKYU = { uSun: { value: new T.Vector3(.4, .5, .6) }, uMoon: { value: new T.Vector3(-.2, .45, -.87).normalize() }, uG: { value: 0 }, uN: { value: 0 }, uS: { value: 1 }, uM: { value: 0 }, uCl: { value: 1 }, uFine: { value: 1 }, uOver: { value: 0 }, uBow: { value: 0 }, uAnti: { value: new T.Vector3(0, -.1, -1) } };
 function skyMat(info) {
   const m = new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide, fog: false, depthWrite: false, toneMapped: false }); if (info.room) return m;
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, SKYU, { uLand, uWind: windT });
     s.vertexShader = 'varying vec3 vW;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = position;').replace('#include <project_vertex>', '#include <project_vertex>\ngl_Position.z = gl_Position.w * .999998;'); // as far away as can be, and painted last, so nothing hidden is painted at all
-    s.fragmentShader = `uniform sampler2D uLand; uniform float uWind, uG, uN, uS, uM, uCl, uFine; uniform vec3 uSun, uMoon; varying vec3 vW;
+    s.fragmentShader = `uniform sampler2D uLand; uniform float uWind, uG, uN, uS, uM, uCl, uFine, uOver, uBow; uniform vec3 uSun, uMoon, uAnti; varying vec3 vW;
       float heap(vec2 p, float t) { return texture2D(uLand, p * .085 + t).b * .58 + texture2D(uLand, p * .21 - t * .6 + .3).b * .29 + texture2D(uLand, p * .55 + t * .4).b * .13; }\n` + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
       vec3 dr = normalize(vW), sky = diffuseColor.rgb; float up = dr.y, t = uWind * .0016, sd = max(dot(dr, uSun), 0.), hz = exp(-max(up, 0.) * 4.2);
       sky = mix(sky, mix(vec3(1., .5, .2), vec3(.86, .3, .42), smoothstep(.02, .42, up)), uG * min(1., hz * 1.25) * (.5 + .5 * sd) * .95); // the sunset is brightest round the sun
-      float day = uS * (1. - uN); sky += vec3(1., .8, .5) * day * (pow(sd, 48.) * .3 + pow(sd, 7.) * .1);
+      float gl = dot(sky, vec3(.3, .5, .2)); sky = mix(sky, vec3(.74, .80, .88) * gl, uOver * .8); // a grey day
+      float day = uS * (1. - uN) * (1. - uOver); sky += vec3(1., .8, .5) * day * (pow(sd, 48.) * .3 + pow(sd, 7.) * .1);
       sky = mix(sky, mix(vec3(1., .97, .84), vec3(1., .7, .36), uG), day * smoothstep(.9982, .9990, sd));
       if (uN > .01) { // a pale river of stars, very far away
         float band = dot(dr, vec3(.53, .37, .763)); sky += vec3(.34, .42, .78) * uN * exp(-band * band * 16.) * smoothstep(.36, .8, texture2D(uLand, dr.xz * .5 + dr.y * .3).b + texture2D(uLand, dr.zy * 1.3).b * .25) * .5; }
       if (uM > .01) { float md = dot(dr, uMoon); vec2 mp = vec2(dot(dr, normalize(cross(uMoon, vec3(0., 1., 0.)))), dr.y - uMoon.y); float cr = texture2D(uLand, mp * 2.4 + .2).b * .7 + texture2D(uLand, mp * 7.).b * .3;
         sky += vec3(.62, .7, .95) * uM * (pow(max(md, 0.), 240.) * .42 + pow(max(md, 0.), 18.) * .1); sky = mix(sky, vec3(1., .96, .84) * (.7 + .3 * smoothstep(.34, .6, cr)), uM * smoothstep(.9962, .9967, md)); }
-      if (uCl > .01 && up > .02) { vec2 cp = dr.xz / (up + .16); float d = heap(cp, t), k = smoothstep(.49, .64, d) * smoothstep(.03, .22, up) * uCl, lit = .62;
+      if (uCl > .01 && up > .02) { vec2 cp = dr.xz / (up + .16); float d = heap(cp, t), k = smoothstep(.49 - .3 * uOver, .64 - .2 * uOver, d) * smoothstep(.03, .22, up) * uCl, lit = .62;
         vec3 tint = mix(vec3(1.), diffuse, .88);
         if (uFine > .5) { lit = clamp(.58 + (d - heap(cp + uSun.xz * .42 + .02, t)) * 5.5, 0., 1.); // one side of every cloud faces the sun
           float wisp = texture2D(uLand, vec2(cp.x * .035 + cp.y * .02, cp.y * .16 - cp.x * .03) + t * .5).b * .7 + texture2D(uLand, vec2(cp.x * .09, cp.y * .5) - t * .3).b * .3; sky = mix(sky, mix(vec3(1.), vec3(1., .66, .56), uG) * tint, smoothstep(.5, .74, wisp) * smoothstep(.06, .4, up) * .42 * uCl); }
-        vec3 shade = mix(vec3(.66, .75, .90), vec3(.60, .36, .50), uG), bright = mix(vec3(1.), vec3(1., .74, .50), uG); vec3 cloud = mix(shade, bright, smoothstep(.15, .85, lit)) * tint;
+        vec3 shade = mix(vec3(.66, .75, .90), vec3(.60, .36, .50), uG), bright = mix(vec3(1.), vec3(1., .74, .50), uG); vec3 cloud = mix(shade, bright, smoothstep(.15, .85, lit)) * tint; cloud *= 1. - uOver * (.5 - .18 * smoothstep(.45, .62, d));
         cloud += vec3(1., .85, .6) * day * pow(sd, 10.) * (1. - k) * .5; sky = mix(sky, cloud, k * .9); }
       sky += mix(vec3(.5, .4, .25), vec3(.9, .3, .05), uG) * day * pow(sd, 90.) * .4 * (.5 + uG); sky = mix(sky, mix(vec3(1., .95, .8), vec3(1., .74, .36), uG), day * smoothstep(.9979, .9988, sd) * .9); // and it shines through a thin cloud
+      if (uBow > .01) { float an = acos(clamp(dot(dr, uAnti), -1., 1.)), x = (an - .655) / .085, y = (1.0 - an) / .11; // forty-odd degrees from the point opposite the sun, as in life, with a faint one outside it the other way round
+        vec3 b1 = clamp(abs(mod((.78 - x * .78) * 6. + vec3(0., 4., 2.), 6.) - 3.) - 1., 0., 1.) * smoothstep(0., .22, x) * smoothstep(1., .78, x), b2 = clamp(abs(mod((.78 - y * .78) * 6. + vec3(0., 4., 2.), 6.) - 3.) - 1., 0., 1.) * smoothstep(0., .25, y) * smoothstep(1., .75, y);
+        float on = uBow * smoothstep(-.03, .12, up); sky = mix(sky, sky * .45 + b1 * .75, max(b1.r, max(b1.g, b1.b)) * .62 * on); sky += (b2 * .1 + .035 * smoothstep(.66, .5, an)) * on; }
       diffuseColor.rgb = min(sky, vec3(1.));`);
   };
   m.customProgramCacheKey = () => 'sky2'; return m;
@@ -34,7 +38,7 @@ const SKY = {
   // where the sun stands at each part of the slow day (see LIFE.light): up in the east, over the south, down in the west
   tick() {
     if (!Z) return; const i = Z.info, U = SKYU, dark = i.stars || i.room ? 1 : 0; let g = Z.gold || 0, n = i.day ? Z.night || 0 : i.stars ? 1 : 0;
-    if (Z.dusk) { g = .85; n = .3; } U.uG.value = i.day || Z.dusk ? g : i.odd ? .7 : 0; U.uN.value = n; U.uM.value = Z.id === 'star' ? 0 : n; U.uS.value = dark || Z.id === 'reef' ? 0 : 1; U.uCl.value = Z.id === 'reef' || Z.id === 'star' ? 0 : Z.id === 'moon' ? .55 : 1; U.uFine.value = GLOW.low ? 0 : 1;
+    if (Z.dusk) { g = .85; n = .3; } U.uG.value = i.day || Z.dusk ? g : i.odd ? .7 : 0; U.uN.value = n; U.uM.value = Z.id === 'star' ? 0 : n * (1 - .7 * (WEATHER.over || 0)); U.uS.value = dark || Z.id === 'reef' ? 0 : 1; U.uCl.value = Z.id === 'reef' || Z.id === 'star' ? 0 : Z.id === 'moon' ? .55 : 1; U.uFine.value = GLOW.low ? 0 : 1;
     if (i.day || Z.dusk) { const k = Z.dusk ? .6 : (clock / 480 + .12) % 1, u = clampN(((k - .93 + 1) % 1) / .73, 0, 1), a = u * PI, hi = Math.sin(a); U.uSun.value.set(Math.cos(a), .03 + hi * .62, .5).normalize(); SKY.a.set(Math.cos(a) * 30, 15 + hi * 25, 18); SKY.lamp.copy(SKY.a).lerp(SKY.b, n); }
     else { SKY.lamp.set(16, 38, 20); U.uSun.value.set(.5, .45, .62).normalize(); }
   },

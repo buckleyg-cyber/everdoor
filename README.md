@@ -103,6 +103,15 @@ To add a wild place, add a line to `WILD.sites` on clear ground about 8 paces ac
 - **Far places** (`FARLAND` in `js/sky.js`) stand on the rim of hills, out of reach. Add one as `[parts, x, z, size, turn, lift, lamps]`.
 - **Slower devices.** If the game runs slowly, the lamplight and the finer clouds go first (`GLOW.low`), then sharpness, then some of the shadow updates. The fastest picture setting in Journal, Settings leaves them off from the start.
 
+## Weather (v29)
+
+- **Timetable** (`js/weather.js`). `WEATHER.at(land, seconds)` works the weather out from the real clock, in turns of two and a half minutes, so everybody sees the same without a message being sent. `WLAND` lists what each land can have (repeat a word to make it more likely). `SKIES` says what each kind does, and `FLAKE` what comes down.
+- **Rain** darkens the ground, fills the puddles and brings out the umbrellas. Puddles are chosen once for each land, on level ground, clear of walls and doors. They fill in about a quarter of a minute and take over a minute to dry.
+- **Rainbows** appear opposite the sun, at the true angle, with red on the outside.
+- **No lightning, and no flashes.** Please keep it that way.
+- To look at one kind, type `WEATHER.force = 'pour'` in the console. `null` goes back to the timetable.
+- On the fastest picture setting, or a slow device, there is half the rain and no drifting mist or rings.
+
 ## Treasure hunts
 
 `js/trove.js` lets players hide things for one another. A hunt is only positions, a way of finding each one, and a topic or a sum: `TROVE.clue()` words it for whoever is looking, at their level. Hunts travel with the greeting between linked devices (`TROVE.pack` and `TROVE.hear`), and `TROVE.sound` refuses anything that is not well formed. The only thing typed by a player that is ever sent is a clue written in the maker's own words (`ownWords`: at most 160 letters, always shown as plain text), and only to devices with the same family code.

@@ -9,7 +9,7 @@ T.ShaderChunk.tonemapping_pars_fragment = T.ShaderChunk.tonemapping_pars_fragmen
 const richer = r => { r.toneMapping = T.CustomToneMapping; r.toneMappingExposure = 1; };
 
 // ---------- pools of light: the same few lines go into both kinds of lit material ----------
-const LAMPS = 6, lampP = new Float32Array(LAMPS * 4), lampC = new Float32Array(LAMPS * 4); // where (as the camera sees it) and reach; colour
+const LAMPS = 6, lampP = new Float32Array(LAMPS * 4), lampC = new Float32Array(LAMPS * 4), lampW = new Float32Array(LAMPS * 4); // where (as the camera sees it) and reach; colour
 for (const k of ['lambert', 'standard', 'physical']) Object.assign(T.ShaderLib[k].uniforms, { uLampP: { value: lampP }, uLampC: { value: lampC } });
 T.ShaderChunk.lights_pars_begin = `uniform vec4 uLampP[${LAMPS}]; uniform vec4 uLampC[${LAMPS}];\n` + T.ShaderChunk.lights_pars_begin;
 T.ShaderChunk.lights_fragment_end += `
@@ -55,5 +55,5 @@ const GLOW = {
     for (let i = 0; i < room && i < M.length; i++) { const a = clampN((edge - M[i][0]) / 5, 0, 1) * k; if (a > .02) L.push({ ...M[i][1], a: a * (.9 + .05 * Math.sin(clock * 3 + i)) }); }
   },
   // just before the world is drawn, and only the world: the little pictures in the shop have their own light
-  aim(cam_) { lampP.fill(0); (GLOW.now || []).slice(0, LAMPS).forEach((o, i) => { const v = GLOW.v.set(o.x, o.y, o.z).applyMatrix4(cam_.matrixWorldInverse); lampP.set([v.x, v.y, v.z, o.reach], i * 4); lampC.set([o.k.r * o.a * 1.5, o.k.g * o.a * 1.5, o.k.b * o.a * 1.5, 1], i * 4); }); },
+  aim(cam_) { lampP.fill(0); lampW.fill(0); (GLOW.now || []).slice(0, LAMPS).forEach((o, i) => { const v = GLOW.v.set(o.x, o.y, o.z).applyMatrix4(cam_.matrixWorldInverse); lampP.set([v.x, v.y, v.z, o.reach], i * 4); lampW.set([o.x, o.y, o.z, 1], i * 4); lampC.set([o.k.r * o.a * 1.5, o.k.g * o.a * 1.5, o.k.b * o.a * 1.5, 1], i * 4); }); },
 };

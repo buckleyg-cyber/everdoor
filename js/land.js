@@ -11,6 +11,7 @@ const landTex = tileTex(256, [
   paper(256, 31, (x, r, wrap, g) => { for (let i = 0; i < 420; i++) { const a = r() * 256, v = r(), w = .6 + r() * 2.6, wob_ = 2 + r() * 5, ph = r() * 6; for (const A of [-256, 0, 256]) { x.strokeStyle = v < .5 ? `rgba(0,0,0,${.1 + r() * .3})` : `rgba(255,255,255,${.06 + r() * .2})`; x.lineWidth = w; x.beginPath(); for (let y = -4; y <= 260; y += 8) x.lineTo(a + A + Math.sin(y / 256 * PI * 2 + ph) * wob_, y); x.stroke(); } } for (let i = 0; i < 5; i++) { const a = 20 + r() * 216, b = 20 + r() * 216; for (let k = 6; k > 0; k--) { x.strokeStyle = k % 2 ? 'rgba(0,0,0,.35)' : 'rgba(255,255,255,.12)'; x.lineWidth = 1.6; x.beginPath(); x.ellipse(a, b, k * 1.5, k * 3.2, 0, 0, 7); x.stroke(); } } }),
 ]);
 const leafTex = tileTex(256, [paper(256, 47, (x, r, wrap, g) => { x.fillStyle = g(.08); x.fillRect(0, 0, 256, 256); for (let i = 0; i < 900; i++) { const a = r() * 256, b = r() * 256, q = 7 + r() * 8, t = r() * 6.3, v = .16 + i / 900 * .72 + r() * .1; for (const A of [-256, 0, 256]) for (const B of [-256, 0, 256]) { if (!near2(256, a + A, b + B, 18)) continue; x.save(); x.translate(a + A, b + B); x.rotate(t); x.fillStyle = 'rgba(0,0,0,.3)'; x.beginPath(); x.moveTo(-q, 1.5); x.quadraticCurveTo(0, -q * .6 + 1.5, q, 1.5); x.quadraticCurveTo(0, q * .6 + 1.5, -q, 1.5); x.fill(); x.fillStyle = g(Math.min(1, v)); x.beginPath(); x.moveTo(-q, 0); x.quadraticCurveTo(0, -q * .62, q, 0); x.quadraticCurveTo(0, q * .62, -q, 0); x.fill(); x.strokeStyle = 'rgba(0,0,0,.18)'; x.lineWidth = .8; x.beginPath(); x.moveTo(-q, 0); x.lineTo(q, 0); x.stroke(); x.restore(); } } })]);
+const WETU = { uWet: { value: 0 }, uGust: { value: 1 } }; // how wet the ground is, and how hard it blows (see weather.js)
 const windT = { value: 0 }, uLand = { value: landTex }, uLeaf = { value: leafTex };
 
 // aT: where this point falls on the drawn surface (u, v), and what it is: 0 choose by colour, 1 roof tiles
@@ -28,8 +29,8 @@ surfaced(flat, '1.'); surfaced(soft, '.42');
 // leaves: a rounded clump with a ragged edge, brighter at the top, that stirs in the wind
 const leafMat = new T.MeshLambertMaterial({ vertexColors: true }); leafMat.keep = 1;
 leafMat.onBeforeCompile = s => {
-  s.uniforms.uLeaf = uLeaf; s.uniforms.uWind = windT;
-  s.vertexShader = 'uniform float uWind; attribute vec3 aT; varying vec3 vT; varying float vUp;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvT = aT; vUp = normal.y; float ph = position.x * .35 + position.z * .27; transformed.x += sin(uWind * 1.3 + ph) * .07 + sin(uWind * 3.1 + position.y * 1.7) * .018; transformed.z += cos(uWind * 1.1 + ph * 1.3) * .05;');
+  s.uniforms.uLeaf = uLeaf; s.uniforms.uWind = windT; s.uniforms.uGust = WETU.uGust;
+  s.vertexShader = 'uniform float uWind, uGust; attribute vec3 aT; varying vec3 vT; varying float vUp;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvT = aT; vUp = normal.y; float ph = position.x * .35 + position.z * .27; transformed.x += (sin(uWind * 1.3 + ph) * .07 + sin(uWind * 3.1 + position.y * 1.7) * .018) * uGust + (uGust - 1.) * .05; transformed.z += cos(uWind * 1.1 + ph * 1.3) * .05;');
   s.fragmentShader = 'uniform sampler2D uLeaf; varying vec3 vT; varying float vUp;\n' + s.fragmentShader
     .replace('#include <color_fragment>', '#include <color_fragment>\nfloat lf = texture2D(uLeaf, vT.xy * .3).r, lf2 = texture2D(uLeaf, vT.yx * .11 + .37).r;')
     .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nfloat nv = abs(dot(normal, normalize(vViewPosition))); if (nv < .5 * (.85 - lf) + .06) discard; normal = normalize(normal + vec3(dFdx(lf), dFdy(lf), 0.) * -.6 + vec3(lf2 - .5, lf - .5, 0.) * .5);\ndiffuseColor.rgb *= (.5 + lf * .85) * (.74 + .32 * smoothstep(-.7, .8, vUp)); diffuseColor.rgb += diffuseColor.rgb * vec3(.24, .2, -.05) * lf * smoothstep(.1, 1., vUp);');
@@ -39,13 +40,14 @@ const isLeaf = p => { if (p.leaf !== undefined) return p.leaf; if (p.g !== G.ico
 // the ground: soft slopes, grass where it is green and grit where it is not
 const landMat = new T.MeshLambertMaterial({ vertexColors: true }); landMat.keep = 1;
 landMat.onBeforeCompile = s => {
-  s.uniforms.uLand = uLand; s.vertexShader = 'varying vec3 vW;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = position;');
-  s.fragmentShader = 'uniform sampler2D uLand; varying vec3 vW;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+  s.uniforms.uLand = uLand; s.uniforms.uWet = WETU.uWet; s.vertexShader = 'varying vec3 vW;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = position;');
+  s.fragmentShader = 'uniform sampler2D uLand; uniform float uWet; varying vec3 vW;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
     vec3 gc = diffuseColor.rgb; float green = smoothstep(.0, .07, gc.g - max(gc.r, gc.b)), pale = smoothstep(.55, .8, min(gc.r, min(gc.g, gc.b)));
     vec4 a = texture2D(uLand, vW.xz * .3) - .5, b = texture2D(uLand, mat2(.8, .6, -.6, .8) * vW.xz * .13) - .5; float far_ = texture2D(uLand, vW.zx * .021).b - .5;
     float steep = 1. - smoothstep(.78, .95, normalize(cross(dFdx(vW), dFdy(vW))).y * sign(normalize(cross(dFdx(vW), dFdy(vW))).y));
     float d = mix(a.g * .55 + b.g * .25, a.r * .85 + b.r * .55, green) * (1. - pale * .72) + far_ * .55 * (1. - pale * .6);
     gc *= 1. + d; gc += gc * vec3(.32, .1, -.18) * green * clamp(far_ * 2. + b.b, -.5, .6); gc = mix(gc, gc * (.72 + a.g * .5), steep * .6) * (1. - pale * .08);
+    gc *= 1. - uWet * (.2 + .16 * (1. - green)) * (1. - pale * .6); // wet earth is darker
     diffuseColor.rgb = gc;`);
 };
 
